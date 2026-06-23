@@ -1,0 +1,228 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Enums to strictly define allowed values (Helps with 1NF/Data Integrity)
+enum Role {
+  PATIENT
+  DOCTOR
+  CLINIC
+  ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  BLOCKED //as penalty for not showing up to appointments or other infractions
+  DELETED
+}
+
+model User {
+  id              Int        @id @default(autoincrement())
+  email           String     @unique
+  password        String
+  role            Role
+  status          UserStatus @default(ACTIVE)
+  isEmailVerified Boolean    @default(false) // Added for Email Verification
+
+  patient Patient?
+  doctor  Doctor?
+  tokens  Token[] // Added relation to track user's security tokens
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+
+
+enum TokenType {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+}
+
+model Token {
+  id        Int       @id @default(autoincrement())
+  token     String    @unique // The secure random code/string
+  type      TokenType
+  expiresAt DateTime // Critical for security to ensure links expire
+
+  userId Int
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+
+model Location {
+  id             Int     @id @default(autoincrement())
+  city           String
+  street         String
+  buildingNumber String
+  floor          String?
+  roomNumber     String?
+
+  doctors  Doctor[]
+  patients Patient[]
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+model Patient {
+  id Int @id @default(autoincrement())
+
+  lastName  String
+  firstName String
+
+  phoneNumber String
+  birthDate   DateTime
+  gender      Gender
+
+  cnp String @unique
+
+  userId Int  @unique
+  user   User @relation(fields: [userId], references: [id])
+
+  locationId Int
+  location   Location @relation(fields: [locationId], references: [id])
+
+  appointments Appointment[]
+}
+
+model Doctor {
+  id Int @id @default(autoincrement())
+
+  lastName  String
+  firstName String
+
+  phoneNumber String
+  bio         String?
+
+  practiceYears Int
+
+  userId Int  @unique
+  user   User @relation(fields: [userId], references: [id])
+
+  locationId Int
+  location   Location @relation(fields: [locationId], references: [id])
+
+  services ServiceType[]
+
+  schedules Schedule[]
+
+  appointments Appointment[]
+}
+
+model ServiceType {
+  id Int @id @default(autoincrement())
+
+  name String @unique
+
+  duration Int // minutes
+
+  price Decimal @db.Decimal(10, 2)
+
+  doctors      Doctor[]
+  appointments Appointment[]
+}
+
+enum WeekDay {
+  MONDAY
+  TUESDAY
+  WEDNESDAY
+  THURSDAY
+  FRIDAY
+  SATURDAY
+  SUNDAY
+}
+
+model Schedule {
+  id Int @id @default(autoincrement())
+
+  doctorId Int
+  doctor   Doctor @relation(fields: [doctorId], references: [id])
+
+  day WeekDay
+
+  startTime DateTime @db.Time(0)
+  endTime   DateTime @db.Time(0)
+}
+
+enum AppointmentStatus {
+  SCHEDULED
+  RESCHEDULED
+  CANCELED
+  COMPLETED
+}
+
+model Appointment {
+  id Int @id @default(autoincrement())
+
+  doctorId Int
+  doctor   Doctor @relation(fields: [doctorId], references: [id])
+
+  patientId Int
+  patient   Patient @relation(fields: [patientId], references: [id])
+
+  serviceId Int
+  service   ServiceType @relation(fields: [serviceId], references: [id])
+
+  appointmentDate DateTime
+
+  startTime DateTime
+  endTime   DateTime
+
+  notes String?
+
+  status AppointmentStatus @default(SCHEDULED)
+
+  paymentId Int?     @unique
+  payment   Payment? @relation(fields: [paymentId], references: [id])
+
+  createdAt DateTime @default(now())
+
+  @@index([doctorId, appointmentDate])
+}
+
+model PaymentType {
+  id Int @id @default(autoincrement())
+
+  name String @unique
+
+  payments Payment[]
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  REFUNDED
+}
+
+model Payment {
+  id Int @id @default(autoincrement())
+
+  amount Decimal @db.Decimal(10, 2)
+
+  paymentTypeId Int
+  paymentType   PaymentType @relation(fields: [paymentTypeId], references: [id])
+
+  status PaymentStatus @default(PENDING)
+
+  appointment Appointment?
+}
