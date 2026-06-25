@@ -1,9 +1,13 @@
-// hooks/useAuth.js
 import { useState } from 'react';
 import { authService } from '../services/authService';
 
 export const useAuth = () => {
-  const [user, setUser] = useState(null);
+  // Initialize state directly from localStorage so the user is available immediately on reload
+  const [user, setUser] = useState(() => {
+    const savedUser = localStorage.getItem('userProfile');
+    return savedUser ? JSON.parse(savedUser) : null;
+  });
+  
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
@@ -12,10 +16,17 @@ export const useAuth = () => {
     setError(null);
     try {
       const data = await authService.login(email, password);
+      
       if (data.token) {
         localStorage.setItem('token', data.token);
       }
-      setUser(data.user || null);
+      
+      // Save the user object to localStorage so Settings.jsx can find it!
+      if (data.user) {
+        localStorage.setItem('userProfile', JSON.stringify(data.user));
+        setUser(data.user);
+      }
+      
       return data;
     } catch (err) {
       setError(err.message);
@@ -29,8 +40,7 @@ export const useAuth = () => {
     setLoading(true);
     setError(null);
     try {
-      const data = await authService.register(userData);
-      return data;
+      return await authService.register(userData);
     } catch (err) {
       setError(err.message);
       throw err;
@@ -43,8 +53,7 @@ export const useAuth = () => {
     setLoading(true);
     setError(null);
     try {
-      const data = await authService.verifyEmail(token);
-      return data;
+      return await authService.verifyEmail(token);
     } catch (err) {
       setError(err.message);
       throw err;
@@ -57,8 +66,7 @@ export const useAuth = () => {
     setLoading(true);
     setError(null);
     try {
-      const data = await authService.requestPasswordReset(email);
-      return data;
+      return await authService.requestPasswordReset(email);
     } catch (err) {
       setError(err.message);
       throw err;
@@ -71,8 +79,7 @@ export const useAuth = () => {
     setLoading(true);
     setError(null);
     try {
-      const data = await authService.resetPassword(code, newPassword);
-      return data;
+      return await authService.resetPassword(code, newPassword);
     } catch (err) {
       setError(err.message);
       throw err;
@@ -86,7 +93,9 @@ export const useAuth = () => {
     try {
       await authService.logout();
     } finally {
+      // Clean up EVERYTHING on logout
       localStorage.removeItem('token');
+      localStorage.removeItem('userProfile');
       setUser(null);
       setLoading(false);
     }
@@ -104,54 +113,3 @@ export const useAuth = () => {
     logout
   };
 };
-
-/*
-// hooks/useAuth.js
-
-export const useAuth = () => {
-  const login = async (email, password) => {
-    // POST /auth/login
-  };
-
-  const register = async (userData) => {
-    // POST /auth/register
-  };
-
-  const verifyEmail = async (token) => {
-    // POST /auth/verify-email
-  };
-
-  const requestPasswordReset = async (email) => {
-    // POST /auth/forgot-password
-  };
-
-  const resetPassword = async (code, newPassword) => {
-    // POST /auth/reset-password
-  };
-
-  const logout = () => {
-    // remove token
-  };
-
-  return {
-    login,
-    register,
-    verifyEmail,
-    requestPasswordReset,
-    resetPassword,
-    logout
-  };
-};
-
-
-backend:
-POST /auth/login
-
-POST /auth/register
-POST /auth/verify-email
-
-POST /auth/forgot-password
-POST /auth/reset-password
-
-POST /auth/logout
-*/

@@ -1,0 +1,73 @@
+@baseUrl = http://localhost:5003
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6Mywicm9sZSI6IlBBVElFTlQiLCJpYXQiOjE3ODIyOTI4NTYsImV4cCI6MTc4MjM3OTI1Nn0.gX7D-EYF9QTcz5j8weAFpARFumTGfc93wi2qGae4OIw
+
+### Login Patient 
+# EXECUTE THIS, COPY THE TOKEN FROM THE RESPONSE, AND PASTE IT AT THE TOP AT @token
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+    "email": "patient.doe@example.com",
+    "password": "securepassword123"
+}
+
+### Create Dermatology Consultation
+POST {{baseUrl}}/appointments
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "doctorId": 1,
+    "patientId": 2,
+    "serviceId": 3,
+    "appointmentDate": "2026-07-08T00:00:00.000Z",
+    "startTime": "2026-07-08T09:00:00.000Z",
+    "endTime": "2026-07-08T09:30:00.000Z",
+    "notes": "Skin irritation evaluation."
+}
+
+### Create Dental Cleaning
+POST {{baseUrl}}/appointments
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "doctorId": 1,
+    "patientId": 2,
+    "serviceId": 4,
+    "appointmentDate": "2026-07-08T00:00:00.000Z",
+    "startTime": "2026-07-08T10:00:00.000Z",
+    "endTime": "2026-07-08T11:00:00.000Z",
+    "notes": "Routine dental cleaning."
+}
+
+### Create Blood Test
+POST {{baseUrl}}/appointments
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "doctorId": 1,
+    "patientId": 2,
+    "serviceId": 5,
+    "appointmentDate": "2026-07-13T00:00:00.000Z",
+    "startTime": "2026-07-13T09:00:00.000Z",
+    "endTime": "2026-07-13T09:15:00.000Z",
+    "notes": "Routine blood work."
+}
+
+### Create Vaccination
+POST {{baseUrl}}/appointments
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "doctorId": 1,
+    "patientId": 2,
+    "serviceId": 6,
+    "appointmentDate": "2026-07-13T00:00:00.000Z",
+    "startTime": "2026-07-13T10:00:00.000Z",
+    "endTime": "2026-07-13T10:20:00.000Z",
+    "notes": "Seasonal vaccination."
+}
+

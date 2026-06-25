@@ -1,22 +1,52 @@
-// patientService.js
-const API_URL = '/patients'; 
+const API_URL = 'http://localhost:5003/patients'; 
+
+// Helper function to grab the token and build the headers
+const getAuthHeaders = () => {
+  const storedData = localStorage.getItem('userToken'); 
+  let actualToken = '';
+
+  // If the data exists, parse it and extract the token string
+  if (storedData) {
+    try {
+      const parsedData = JSON.parse(storedData);
+      actualToken = parsedData.token; 
+    } catch (error) {
+      console.error("Failed to parse auth token from local storage:", error);
+    }
+  }
+
+  return {
+    'Content-Type': 'application/json',
+    'Authorization': actualToken ? `Bearer ${actualToken}` : ''
+  };
+};
 
 export const patientService = {
   // GET /patients
   getAll: async () => {
-    const response = await fetch(API_URL);
+    const response = await fetch(API_URL, {
+      method: 'GET',
+      headers: getAuthHeaders(),
+    });
+    
     if (!response.ok) {
+      if (response.status === 401) {
+        // Optional: Handle token expiration (e.g., redirect to login)
+        console.error("Authentication failed. Token might be missing or expired.");
+      }
       throw new Error('Failed to fetch patients list.');
     }
+    
     return response.json();
   },
 
   // GET /patients/:id
   getById: async (id) => {
-    const response = await fetch(`${API_URL}/${id}`);
-    if (!response.ok) {
-      throw new Error(`Failed to fetch details for patient ID: ${id}`);
-    }
+    const response = await fetch(`${API_URL}/${id}`, {
+      method: 'GET',
+      headers: getAuthHeaders(),
+    });
+    if (!response.ok) throw new Error(`Failed to fetch patient ${id}.`);
     return response.json();
   },
 
@@ -24,14 +54,10 @@ export const patientService = {
   create: async (patientData) => {
     const response = await fetch(API_URL, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: getAuthHeaders(),
       body: JSON.stringify(patientData),
     });
-    if (!response.ok) {
-      throw new Error('Failed to register new patient.');
-    }
+    if (!response.ok) throw new Error('Failed to create patient.');
     return response.json();
   },
 
@@ -39,9 +65,7 @@ export const patientService = {
   update: async (id, patientData) => {
     const response = await fetch(`${API_URL}/${id}`, {
       method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: getAuthHeaders(),
       body: JSON.stringify(patientData),
     });
     if (!response.ok) {
@@ -54,6 +78,7 @@ export const patientService = {
   delete: async (id) => {
     const response = await fetch(`${API_URL}/${id}`, {
       method: 'DELETE',
+      headers: getAuthHeaders(),
     });
     if (!response.ok) {
       throw new Error(`Failed to delete patient ID: ${id}`);

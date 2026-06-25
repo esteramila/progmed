@@ -1,5 +1,5 @@
 import express from 'express';
-import prisma from '../prismaClient.js'; // Ensure this points to your actual Prisma client instance
+import prisma from '../prismaClient.js';
 
 const router = express.Router();
 
@@ -8,16 +8,94 @@ router.get('/', async (req, res) => {
   try {
     const appointments = await prisma.appointment.findMany({
       include: {
-        doctor: true,
+        doctor: {
+          include: {
+            location: true,
+          },
+        },
         patient: true,
         service: true,
-        // payment: true // Uncomment if you want payment details included
+        payment: true 
       },
     });
     res.status(200).json(appointments);
   } catch (error) {
     console.error('Error fetching appointments:', error);
     res.status(500).json({ error: 'Failed to fetch appointments list.' });
+  }
+});
+
+// GET /appointments/patient/:patientId - Fetch all appointments for a specific patient
+router.get('/patient/:patientId', async (req, res) => {
+  try {
+    const patientId = parseInt(req.params.patientId);
+
+    // Optional but recommended: check if the parsed ID is a valid number
+    if (isNaN(patientId)) {
+      return res.status(400).json({ error: 'Invalid patient ID provided.' });
+    }
+
+    const appointments = await prisma.appointment.findMany({
+      where: { 
+        patientId: patientId 
+      },
+      include: {
+        doctor: {
+          include: {
+            location: true,
+          },
+        },
+        patient: true,
+        service: true,
+        payment: true 
+      },
+      // Optional: Order them by date so the newest/upcoming are first
+      orderBy: {
+        appointmentDate: 'asc'
+      }
+    });
+
+    res.status(200).json(appointments);
+  } catch (error) {
+    console.error(`Error fetching appointments for patient ${req.params.patientId}:`, error);
+    res.status(500).json({ error: 'Failed to fetch patient appointments.' });
+  }
+});
+
+// GET /appointments/doctor/:doctorId - Fetch all appointments for a specific doctor
+router.get('/doctor/:doctorId', async (req, res) => {
+  try {
+    const doctorId = parseInt(req.params.doctorId);
+
+    // Optional but recommended: check if the parsed ID is a valid number
+    if (isNaN(doctorId)) {
+      return res.status(400).json({ error: 'Invalid doctor ID provided.' });
+    }
+
+    const appointments = await prisma.appointment.findMany({
+      where: { 
+        doctorId: doctorId 
+      },
+      include: {
+        doctor: {
+          include: {
+            location: true,
+          },
+        },
+        patient: true,
+        service: true,
+        payment: true 
+      },
+      // Optional: Order them by date so the newest/upcoming are first
+      orderBy: {
+        appointmentDate: 'asc'
+      }
+    });
+
+    res.status(200).json(appointments);
+  } catch (error) {
+    console.error(`Error fetching appointments for doctor ${req.params.doctorId}:`, error);
+    res.status(500).json({ error: 'Failed to fetch doctor appointments.' });
   }
 });
 
@@ -28,9 +106,14 @@ router.get('/:id', async (req, res) => {
     const appointment = await prisma.appointment.findUnique({
       where: { id },
       include: {
-        doctor: true,
+        doctor: {
+          include: {
+            location: true,
+          },
+        },
         patient: true,
         service: true,
+        payment: true
       },
     });
 

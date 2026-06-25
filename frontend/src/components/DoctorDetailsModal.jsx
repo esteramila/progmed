@@ -1,169 +1,147 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
-  MdPersonOutline, MdPerson, MdClose,
+  MdPersonOutline, MdPerson,
   MdEmail, MdPhone, MdLocationOn, MdHome, MdWork,
-  MdSchedule, MdAttachMoney, MdEventAvailable 
+  MdEventAvailable 
 } from 'react-icons/md';
+import BaseModal from './ui/BaseModal'; 
+import { doctorService } from '../services/doctorService'; // Ensure this path matches your project structure
+
+import { useNavigate } from 'react-router-dom';
 
 const DoctorDetailsModal = ({ isOpen, onClose, doctorId }) => {
-  // Static mock data replacing the useDoctorDetails hook
-  const doctor = {
-    id: doctorId || '1',
-    name: "Dr. Sarah Jenkins",
-    doctorType: "Cardiologist",
-    email: "sarah.jenkins@hospital.com",
-    phone: "+40 722 123 456",
-    city: "Sibiu",
-    address: "123 Health Ave, Medical Center",
-    experience: "15 years of experience in clinical cardiology, specializing in preventative care and advanced echocardiography.",
-    specializations: ["Cardiology", "Echocardiography", "Internal Medicine"],
-    workingHours: "Mon - Fri: 09:00 AM - 05:00 PM",
-    consultationFee: "200 RON / session"
-  };
+  const [doctor, setDoctor] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null); // Added error state
+
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (isOpen && doctorId) {
+      const fetchDoctorDetails = async () => {
+        setLoading(true);
+        setError(null); // Clear any previous errors
+        
+        try {
+          // Fetch real data using the service we updated earlier
+          const data = await doctorService.getDoctor(doctorId);
+          setDoctor(data);
+        } catch (err) {
+          console.error("Failed to fetch doctor details:", err);
+          setError(err.message);
+        } finally {
+          setLoading(false);
+        }
+      };
+
+      fetchDoctorDetails();
+    } else if (!isOpen) {
+      // Clean up state when the modal closes so it's fresh for the next click
+      setDoctor(null);
+      setError(null);
+    }
+  }, [isOpen, doctorId]);
 
   const handleBookAppointment = () => {
-    // Replaced router navigation with a simple alert/close for UI testing
-    alert(`Booking appointment with ${doctor.name}...`);
     onClose();
+
+    navigate("/progmed/new-appointment");
   };
 
-  if (!isOpen) return null;
+  // Conditioned footer actions rendering (disabled if loading or if there's an error)
+  const modalFooter = doctor && !loading && !error ? (
+    <button
+      onClick={handleBookAppointment}
+      className="flex items-center gap-2 bg-blue-500 hover:bg-blue-600 text-white font-medium py-3 px-6 rounded-xl shadow-sm transition-colors border-none cursor-pointer w-full justify-center sm:w-auto text-base"
+    >
+      <MdEventAvailable size={22} />
+      New Appointment
+    </button>
+  ) : null;
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-lg shadow-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto flex flex-col">
-        
-        {/* Modal Header */}
-        <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between z-10">
-          <h2 className="text-xl font-bold text-gray-800 m-0">Doctor Details</h2>
-          <button
-            onClick={onClose}
-            className="p-1 hover:bg-gray-100 rounded-lg transition-colors border-none bg-transparent cursor-pointer"
-          >
-            <MdClose size={24} className="text-gray-700" />
-          </button>
+    <BaseModal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Doctor Details"
+      footer={modalFooter}
+    >
+      {loading ? (
+        <div className="text-center py-8 text-gray-500">Loading profile data...</div>
+      ) : error ? (
+        <div className="flex flex-col justify-center items-center py-8 text-red-500">
+          <p className="text-lg m-0 font-semibold">Failed to load details</p>
+          <p className="text-sm mt-2">{error}</p>
         </div>
-
-        {/* Modal Content */}
-        <div className="px-6 py-4 flex-1">
-          {!doctor ? (
-            <div className="flex flex-col justify-center items-center py-8">
-              <MdPersonOutline size={48} className="text-gray-500" />
-              <p className="text-lg mt-4 m-0 text-gray-500">Doctor not found</p>
+      ) : !doctor ? (
+        <div className="flex flex-col justify-center items-center py-8">
+          <MdPersonOutline size={48} className="text-gray-400" />
+          <p className="text-lg mt-4 m-0 text-gray-500">Doctor not found</p>
+        </div>
+      ) : (
+        <>
+          {/* Doctor Info */}
+          <div className="flex flex-col items-center mb-6">
+            <div className="rounded-full p-4 mb-3 flex justify-center items-center bg-blue-500/20">
+              <MdPerson size={40} className="text-blue-500" />
             </div>
-          ) : (
-            <>
-              {/* Doctor Info */}
-              <div className="flex flex-col items-center mb-6">
-                <div className="rounded-full p-4 mb-3 flex justify-center items-center bg-blue-500/20">
-                  <MdPerson size={40} className="text-blue-500" />
-                </div>
-                <h3 className="text-2xl font-bold m-0 text-center text-gray-800">{doctor.name}</h3>
-                <span className="text-lg px-3 py-1 rounded-full mt-2 inline-block text-blue-500 bg-blue-500/20">
-                  {doctor.doctorType}
+            <h3 className="text-2xl font-bold m-0 text-center text-gray-800">
+              Dr. {doctor.firstName} {doctor.lastName}
+            </h3>
+            {doctor.bio && (
+              <p className="text-sm px-4 text-center mt-2 text-gray-500 max-w-md italic">
+                "{doctor.bio}"
+              </p>
+            )}
+          </div>
+
+          {/* Basic Contact Information */}
+          <div className="mb-6">
+            <h4 className="text-lg font-semibold m-0 text-gray-800 mb-3">Contact Information</h4>
+            
+            <div className="flex flex-col gap-3">
+              <div className="flex items-center">
+                <MdEmail size={20} className="shrink-0 text-gray-500" />
+                <span className="text-sm ml-3 flex-1 break-all text-gray-600">
+                  {doctor.user?.email || 'N/A'}
                 </span>
               </div>
-
-              {/* Basic Information */}
-              <div className="mb-6">
-                <h4 className="text-lg font-semibold m-0 text-gray-800 mb-3">Basic Information</h4>
-                
-                <div className="flex flex-col gap-3">
-                  <div className="flex items-center">
-                    <MdEmail size={20} className="shrink-0 text-gray-500" />
-                    <span className="text-sm ml-3 flex-1 break-all text-gray-500">{doctor.email}</span>
-                  </div>
-                  
-                  <div className="flex items-center">
-                    <MdPhone size={20} className="shrink-0 text-gray-500" />
-                    <span className="text-sm ml-3 flex-1 text-gray-500">{doctor.phone}</span>
-                  </div>
-                  
-                  <div className="flex items-center">
-                    <MdLocationOn size={20} className="shrink-0 text-gray-500" />
-                    <span className="text-sm ml-3 flex-1 text-gray-500">{doctor.city}</span>
-                  </div>
-                  
-                  <div className="flex items-center">
-                    <MdHome size={20} className="shrink-0 text-gray-500" />
-                    <span className="text-sm ml-3 flex-1 text-gray-500">{doctor.address}</span>
-                  </div>
-                </div>
+              
+              <div className="flex items-center">
+                <MdPhone size={20} className="shrink-0 text-gray-500" />
+                <span className="text-sm ml-3 flex-1 text-gray-600">{doctor.phoneNumber}</span>
               </div>
-
-              {/* Professional Information */}
-              {doctor.experience && (
-                <div className="mb-6">
-                  <h4 className="text-lg font-semibold m-0 text-gray-800 mb-3">Professional Information</h4>
-                  <div className="mb-3">
-                    <div className="flex items-center mb-1">
-                      <MdWork size={20} className="text-gray-500" />
-                      <span className="text-sm font-medium ml-3 text-gray-800">Experience</span>
-                    </div>
-                    <p className="text-sm ml-8 m-0 text-gray-500">{doctor.experience}</p>
-                  </div>
-                </div>
-              )}
-
-              {/* Specializations */}
-              {doctor.specializations && doctor.specializations.length > 0 && (
-                <div className="mb-6">
-                  <h4 className="text-lg font-semibold m-0 text-gray-800 mb-3">Specializations</h4>
-                  <div className="flex flex-wrap gap-2">
-                    {doctor.specializations.map((spec, index) => (
-                      <span key={index} className="px-3 py-1 rounded-full text-sm inline-block bg-green-500/20 text-green-600">
-                        {spec}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Practice Information */}
-              {(doctor.workingHours || doctor.consultationFee) && (
-                <div className="mb-6">
-                  <h4 className="text-lg font-semibold m-0 text-gray-800 mb-3">Practice Information</h4>
-                  
-                  {doctor.workingHours && (
-                    <div className="mb-3">
-                      <div className="flex items-center mb-1">
-                        <MdSchedule size={20} className="text-gray-500" />
-                        <span className="text-sm font-medium ml-3 text-gray-800">Working Hours</span>
-                      </div>
-                      <p className="text-sm ml-8 m-0 text-gray-500">{doctor.workingHours}</p>
-                    </div>
-                  )}
-                  
-                  {doctor.consultationFee && (
-                    <div>
-                      <div className="flex items-center mb-1">
-                        <MdAttachMoney size={20} className="text-gray-500" />
-                        <span className="text-sm font-medium ml-3 text-gray-800">Consultation Fee</span>
-                      </div>
-                      <p className="text-sm ml-8 m-0 text-gray-500">{doctor.consultationFee}</p>
-                    </div>
-                  )}
-                </div>
-              )}
-            </>
-          )}
-        </div>
-
-        {/* Modal Footer with Book Appointment Button */}
-        {doctor && (
-          <div className="sticky bottom-0 bg-white border-t border-gray-200 px-6 py-4 flex justify-end">
-            <button
-              onClick={handleBookAppointment}
-              className="flex items-center gap-2 bg-blue-500 hover:bg-blue-600 text-white font-medium py-3 px-6 rounded-xl shadow-sm transition-colors border-none cursor-pointer w-full justify-center sm:w-auto text-base"
-            >
-              <MdEventAvailable size={22} />
-              Book Appointment
-            </button>
+              
+              <div className="flex items-center">
+                <MdLocationOn size={20} className="shrink-0 text-gray-500" />
+                <span className="text-sm ml-3 flex-1 text-gray-600">
+                  {doctor.location?.city || 'N/A'}
+                </span>
+              </div>
+              
+              <div className="flex items-center">
+                <MdHome size={20} className="shrink-0 text-gray-500" />
+                <span className="text-sm ml-3 flex-1 text-gray-600">
+                  {doctor.location ? `Str. ${doctor.location.street} Nr. ${doctor.location.buildingNumber}` : 'N/A'}
+                </span>
+              </div>
+            </div>
           </div>
-        )}
 
-      </div>
-    </div>
+          {/* Professional Experience */}
+          <div className="mb-2">
+            <h4 className="text-lg font-semibold m-0 text-gray-800 mb-3">Professional Experience</h4>
+            <div className="mb-3">
+              <div className="flex items-center mb-1">
+                <MdWork size={20} className="text-gray-500" />
+                <span className="text-sm font-medium ml-3 text-gray-800">Practice Length</span>
+              </div>
+              <p className="text-sm ml-8 m-0 text-gray-600">{doctor.practiceYears} Years Active</p>
+            </div>
+          </div>
+        </>
+      )}
+    </BaseModal>
   );
 };
 

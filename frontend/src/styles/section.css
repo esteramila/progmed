@@ -1,5 +1,0 @@
-/* The pages are always separated in sections (sometimes called cards) */
-
-section-header {
-  @apply flex items-center mb-4;
-}

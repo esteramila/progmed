@@ -1,11 +1,8 @@
-import React, { useState } from 'react';
-import { 
-  MdEmail, 
-  MdCheckCircle, 
-  MdLock, 
-  MdRadioButtonUnchecked 
-} from 'react-icons/md';
- 
+import React, { useState, useEffect } from 'react';
+import { MdCheckCircle, MdRadioButtonUnchecked } from 'react-icons/md';
+// Import the shared input component
+import { Field } from './ui/FormUI';
+
 export default function ValidEmailPass({ 
   email, 
   onEmailChange, 
@@ -13,9 +10,10 @@ export default function ValidEmailPass({
   onPasswordChange, 
   confirmPassword, 
   onConfirmPasswordChange,
-  showPasswordFields = true 
+  showPasswordFields = true,
+  onValidationChange 
 }) {
-  // Local validation states
+  // Evaluation errors
   const [emailError, setEmailError] = useState('');
   const [passwordError, setPasswordError] = useState('');
   const [confirmPasswordError, setConfirmPasswordError] = useState('');
@@ -23,6 +21,11 @@ export default function ValidEmailPass({
   const [emailValid, setEmailValid] = useState(false);
   const [passwordValid, setPasswordValid] = useState(false);
   const [confirmPasswordValid, setConfirmPasswordValid] = useState(false);
+
+  // Password structural validation
+  const evaluatePasswordRules = (pass) => {
+    return pass.length >= 8 && /[A-Z]/.test(pass) && /\d/.test(pass);
+  };
 
   const handleEmailInput = (text) => {
     const isValid = text.includes('@') && text.includes('.');
@@ -32,15 +35,14 @@ export default function ValidEmailPass({
   };
 
   const handlePasswordInput = (text) => {
-    const isValid = text.length >= 8;
+    const isValid = evaluatePasswordRules(text);
     setPasswordValid(isValid);
-    setPasswordError(text && !isValid ? 'Password must be at least 8 characters' : '');
+    setPasswordError(text && !isValid ? 'Password does not meet all requirements' : '');
     if (onPasswordChange) onPasswordChange(text);
 
-    // Re-check confirm password validity if the main password changes
     if (confirmPassword !== undefined) {
       const matches = confirmPassword === text;
-      setConfirmPasswordValid(matches && confirmPassword.length > 0);
+      setConfirmPasswordValid(matches && text.length > 0);
       setConfirmPasswordError(confirmPassword && !matches ? 'Passwords do not match' : '');
     }
   };
@@ -52,80 +54,79 @@ export default function ValidEmailPass({
     if (onConfirmPasswordChange) onConfirmPasswordChange(text);
   };
 
+  // Broadcast overall state back up to form controllers
+  useEffect(() => {
+    if (onValidationChange) {
+      const formFormatedStatus = showPasswordFields 
+        ? (emailValid && passwordValid && confirmPasswordValid)
+        : emailValid;
+      onValidationChange(formFormatedStatus);
+    }
+  }, [emailValid, passwordValid, confirmPasswordValid, showPasswordFields]);
+
+  // Base input styles to preserve layout while injecting validation border rules
+  const baseInputClass = "w-full border rounded-xl p-3 text-base outline-none focus:border-blue-500 bg-white text-gray-800 transition-colors";
+
   return (
     <div className="w-full">
       {/* Email Input */}
-      <div className="bg-white rounded-2xl p-6 mb-6 shadow-sm">
-        <div className="mb-2">
-          <label className="block text-gray-700 mb-1 font-medium">Email Address</label>
-          <div className={`flex items-center border rounded-xl px-4 py-3 ${
-              emailError ? 'border-red-300' : emailValid ? 'border-green-400' : 'border-gray-300'
-            }`}>
-            <MdEmail size={20} color="#6B7280" />
-            <input
-              type="email"
-              placeholder="user@example.com"
-              value={email}
-              onChange={(e) => handleEmailInput(e.target.value)}
-              className="flex-1 ml-3 text-base text-gray-900 outline-none bg-transparent"
-            />
-            {emailValid && <MdCheckCircle size={20} color="#22C55E" />}
-          </div>
-          {emailError && <p className="text-red-500 text-sm mt-1 m-0">{emailError}</p>}
-        </div>
+      <div className="bg-white rounded-2xl p-6 mb-6 shadow-sm border border-gray-100">
+        <Field
+          label="Email Address"
+          type="email"
+          placeholder="user@example.com"
+          value={email}
+          onChangeText={handleEmailInput}
+          className={`${baseInputClass} ${
+            emailError ? 'border-red-300 bg-red-50/10' : emailValid ? 'border-green-400' : 'border-gray-300'
+          }`}
+        />
+        {emailError && <p className="text-red-500 text-sm mt-1 m-0">{emailError}</p>}
       </div>
 
-      {/* Password Inputs (Optional render based on prop) */}
+      {/* Password Inputs */}
       {showPasswordFields && (
-        <div className="bg-white rounded-2xl p-6 mb-6 shadow-sm">
+        <div className="bg-white rounded-2xl p-6 mb-6 shadow-sm border border-gray-100">
+          
           {/* Password Input */}
           <div className="mb-4">
-            <label className="block text-gray-700 mb-1 font-medium">Password</label>
-            <div className={`flex items-center border rounded-xl px-4 py-3 ${
+            <Field
+              label="Password"
+              type="password"
+              placeholder="Enter a secure password"
+              value={password || ''}
+              onChangeText={handlePasswordInput}
+              className={`${baseInputClass} ${
                 passwordError ? 'border-red-300' : passwordValid ? 'border-green-400' : 'border-gray-300'
-              }`}>
-              <MdLock size={20} color="#6B7280" />
-              <input
-                type="password"
-                placeholder="Enter a secure password"
-                value={password || ''}
-                onChange={(e) => handlePasswordInput(e.target.value)}
-                className="flex-1 ml-3 text-base text-gray-900 outline-none bg-transparent"
-              />
-              {passwordValid && <MdCheckCircle size={20} color="#22C55E" />}
-            </div>
-            {passwordError && <p className="text-red-500 text-sm mt-1 m-0">{passwordError}</p>}
+              }`}
+            />
           </div>
 
           {/* Confirm Password Input */}
           <div className="mb-4">
-            <label className="block text-gray-700 mb-1 font-medium">Confirm Password</label>
-            <div className={`flex items-center border rounded-xl px-4 py-3 ${
+            <Field
+              label="Confirm Password"
+              type="password"
+              placeholder="Confirm your password"
+              value={confirmPassword || ''}
+              onChangeText={handleConfirmPasswordInput}
+              className={`${baseInputClass} ${
                 confirmPasswordError ? 'border-red-300' : confirmPasswordValid ? 'border-green-400' : 'border-gray-300'
-              }`}>
-              <MdLock size={20} color="#6B7280" />
-              <input
-                type="password"
-                placeholder="Confirm your password"
-                value={confirmPassword || ''}
-                onChange={(e) => handleConfirmPasswordInput(e.target.value)}
-                className="flex-1 ml-3 text-base text-gray-900 outline-none bg-transparent"
-              />
-              {confirmPasswordValid && <MdCheckCircle size={20} color="#22C55E" />}
-            </div>
+              }`}
+            />
             {confirmPasswordError && <p className="text-red-500 text-sm mt-1 m-0">{confirmPasswordError}</p>}
           </div>
 
-          {/* Password Dynamic Requirements Layout */}
-          <div className="bg-blue-50 rounded-lg p-3 mt-2">
-            <p className="text-blue-800 text-sm font-medium mb-2 m-0">Password Requirements:</p>
+          {/* Dynamic Requirements Layout */}
+          <div className="bg-blue-50 rounded-xl p-4 mt-2">
+            <p className="text-blue-800 text-sm font-semibold mb-2 m-0">Password Requirements:</p>
             
             <div className="flex items-center mb-1">
               {(password || '').length >= 8 ? 
                 <MdCheckCircle size={14} color="#22C55E" /> : 
                 <MdRadioButtonUnchecked size={14} color="#9CA3AF" />
               }
-              <span className={`text-xs ml-2 ${(password || '').length >= 8 ? 'text-green-600' : 'text-blue-700'}`}>
+              <span className={`text-xs ml-2 ${(password || '').length >= 8 ? 'text-green-600 font-medium' : 'text-blue-700'}`}>
                 At least 8 characters
               </span>
             </div>
@@ -135,7 +136,7 @@ export default function ValidEmailPass({
                 <MdCheckCircle size={14} color="#22C55E" /> : 
                 <MdRadioButtonUnchecked size={14} color="#9CA3AF" />
               }
-              <span className={`text-xs ml-2 ${/[A-Z]/.test(password || '') ? 'text-green-600' : 'text-blue-700'}`}>
+              <span className={`text-xs ml-2 ${/[A-Z]/.test(password || '') ? 'text-green-600 font-medium' : 'text-blue-700'}`}>
                 At least 1 capital letter
               </span>
             </div>
@@ -145,7 +146,7 @@ export default function ValidEmailPass({
                 <MdCheckCircle size={14} color="#22C55E" /> : 
                 <MdRadioButtonUnchecked size={14} color="#9CA3AF" />
               }
-              <span className={`text-xs ml-2 ${/\d/.test(password || '') ? 'text-green-600' : 'text-blue-700'}`}>
+              <span className={`text-xs ml-2 ${/\d/.test(password || '') ? 'text-green-600 font-medium' : 'text-blue-700'}`}>
                 At least 1 number
               </span>
             </div>

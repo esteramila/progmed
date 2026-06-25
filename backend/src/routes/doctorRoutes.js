@@ -1,5 +1,5 @@
 import express from 'express';
-import prisma from '../prismaClient.js'; // Ensure this points to your Prisma client instance
+import prisma from '../prismaClient.js'; 
 
 const router = express.Router();
 
@@ -19,6 +19,7 @@ router.get('/', async (req, res) => {
             // Password excluded
           },
         },
+        schedules: true,
       },
     });
     res.status(200).json(doctors);
@@ -157,34 +158,29 @@ router.delete('/:id', async (req, res) => {
       return res.status(400).json({ message: 'Invalid doctor ID format.' });
     }
 
-    /*
-    // Attempt to hard-delete the doctor record
-    const deletedDoctor = await prisma.doctor.delete({
-      where: { id },
-    });
-
-     NOTE ON SOFT DELETION:
-      If a doctor has existing Appointments or Schedules, a hard delete will throw a Prisma 
-      foreign key constraint error. In a production clinic app, you generally want to soft-delete
-      by updating the User status instead:
-    */
-      const targetDoctor = await prisma.doctor.findUnique({ where: { id } });
-      await prisma.user.update({
-        where: { id: targetDoctor.userId },
-        data: { status: 'DELETED' }
-      });
+    // 1. Find the doctor profile
+    const targetDoctor = await prisma.doctor.findUnique({ where: { id } });
     
-
-    res.status(200).json({ 
-      message: 'Doctor deleted successfully.', 
-      doctor: deletedDoctor 
-    });
-  } catch (error) {
-    console.error(`Error deleting doctor ${req.params.id}:`, error);
-    if (error.code === 'P2025') {
+    // 2. If no profile exists, return 404 immediately
+    if (!targetDoctor) {
       return res.status(404).json({ message: 'Doctor record not found to delete.' });
     }
-    // Handle Foreign Key constraint failures (e.g., doctor still has appointments)
+
+    // 3. Soft-delete the associated User account
+    await prisma.user.update({
+      where: { id: targetDoctor.userId },
+      data: { status: 'DELETED' }
+    });
+
+    // 4. Return targetDoctor instead of the commented-out deletedDoctor
+    res.status(200).json({ 
+      message: 'Doctor account soft-deleted successfully.', 
+      doctor: targetDoctor 
+    });
+    
+  } catch (error) {
+    console.error(`Error deleting doctor ${req.params.id}:`, error);
+    // Handle Foreign Key constraint failures
     if (error.code === 'P2003') {
       return res.status(409).json({ message: 'Cannot delete doctor: they have existing appointments or schedules attached.' });
     }

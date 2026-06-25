@@ -1,6 +1,7 @@
 import React from 'react';
 import { MdClose, MdAdd } from 'react-icons/md';
-import AppointmentList from './AppointmentList';
+import List from './List';
+import { useNavigate } from 'react-router-dom';
 
 const AppointmentsListModal = ({
   isOpen,
@@ -10,11 +11,19 @@ const AppointmentsListModal = ({
   formatSelectedDate,
   onAppointmentSelect,
 }) => {
+  // 1. ALL HOOKS MUST BE CALLED FIRST
+  const navigate = useNavigate();
+
+  // 2. THEN CONDITIONAL RETURNS
   if (!isOpen || !selectedDay) return null;
 
   const handleBookNewAppointment = () => {
     onClose();
-    window.alert(`UI Action Triggered: Route to allocation flow map.`);
+    
+    // 3. Pass the selected date via router state
+    navigate('/progmed/new-appointment', { 
+      state: { selectedDate: selectedDay.fullDate } 
+    });
   };
 
   return (
@@ -42,8 +51,8 @@ const AppointmentsListModal = ({
 
         {/* Appointments List */}
         <div className="flex-1 overflow-y-auto mb-4">
-          <AppointmentList 
-            appointments={appointments}
+          <List 
+            items={appointments}
             onAppointmentSelect={(item) => {
               onClose();
               onAppointmentSelect(item);
@@ -61,7 +70,7 @@ const AppointmentsListModal = ({
             className="w-full flex items-center justify-center gap-2 bg-blue-500 hover:bg-blue-600 text-white font-medium py-3 px-4 rounded-lg shadow-sm transition-colors border-none cursor-pointer"
           >
             <MdAdd size={20} />
-            Book New Appointment
+            New Appointment
           </button>
         </div>
 

@@ -135,7 +135,7 @@ router.put('/:id', async (req, res) => {
   }
 });
 
-// 5. DELETE /patients/:id - Delete patient record
+// DELETE /patients/:id - Delete patient record
 router.delete('/:id', async (req, res) => {
   try {
     const id = parseInt(req.params.id);
@@ -143,33 +143,35 @@ router.delete('/:id', async (req, res) => {
       return res.status(400).json({ error: 'Invalid patient ID format.' });
     }
 
-    // Option A: Hard Delete (Will fail if there are existing appointments due to foreign key constraints)
-    /*
-    const deletedPatient = await prisma.patient.delete({
-      where: { id },
-    });
-    */
-    // Option B: Soft Delete via the User relationship (Recommended approach for health platforms)
-    
+    // 1. Find the exact patient profile based on the ID sent from the frontend
     const targetPatient = await prisma.patient.findUnique({ where: { id } });
-    if (!targetPatient) return res.status(404).json({ error: 'Patient not found.' });
     
+    // 2. Safely catch if the profile doesn't exist
+    if (!targetPatient) {
+      return res.status(404).json({ error: 'Patient profile record not found.' });
+    }
+    
+    // 3. Soft-delete the main user account based on the patient's linked userId
     await prisma.user.update({
       where: { id: targetPatient.userId },
       data: { status: 'DELETED' }
     });
-    
 
+    // 4. Return success
     res.status(200).json({
-      message: `Patient ID ${id} deleted successfully.`,
+      message: `Patient account deleted successfully.`,
       patient: targetPatient,
     });
+    
   } catch (error) {
     console.error(`Error deleting patient ${req.params.id}:`, error);
+    
+    // Catch edge cases where the linked user account might have already been removed
     if (error.code === 'P2025') {
-      return res.status(404).json({ error: 'Patient profile record not found to delete.' });
+      return res.status(404).json({ error: 'Linked user account not found.' });
     }
-    res.status(500).json({ error: `Failed to delete patient ID: ${req.params.id}. Ensure no historic appointments rely on this record.` });
+    
+    res.status(500).json({ error: `Failed to delete patient ID: ${req.params.id}.` });
   }
 });
 

@@ -1,6 +1,4 @@
-// services/authService.js
-
-const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || 'https://api.progmed.com';
+const API_BASE_URL = 'http://localhost:5003';
 
 export const authService = {
   /**
@@ -17,7 +15,14 @@ export const authService = {
       const errorData = await response.json().catch(() => ({}));
       throw new Error(errorData.message || 'Login failed');
     }
-    return response.json(); // Expected to return { token, user }
+
+    const data = await response.json();
+
+    // THIS IS THE CRITICAL MISSING PIECE
+    // We stringify the ENTIRE 'data' object so the RouteGuard can read data.user.role
+    localStorage.setItem('userToken', JSON.stringify(data));
+
+    return data;
   },
 
   /**
@@ -92,17 +97,28 @@ export const authService = {
    * POST /auth/logout
    */
   logout: async () => {
-    const token = localStorage.getItem('token');
+    const storedData = localStorage.getItem('userToken');
+    let actualToken = '';
+    
+    if (storedData) {
+      try {
+        actualToken = JSON.parse(storedData).token;
+      } catch (error) {}
+    }
+
     try {
       await fetch(`${API_BASE_URL}/auth/logout`, {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
+          'Authorization': actualToken ? `Bearer ${actualToken}` : ''
         },
       });
     } catch (error) {
       console.error('Backend logout call failed', error);
+    } finally {
+      // CRITICAL: Always wipe the frontend storage regardless of backend success!
+      localStorage.removeItem('userToken'); 
     }
   }
 };

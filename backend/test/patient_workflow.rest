@@ -1,0 +1,198 @@
+@baseUrl = http://localhost:5003
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6Mywicm9sZSI6IlBBVElFTlQiLCJpYXQiOjE3ODIzNDk4MTIsImV4cCI6MTc4MjQzNjIxMn0.t3l0xsXyFLm_thcmFQLtwat7kN2-Y1OJggpGhnOH7jk
+
+### ==========================================
+### STEP 1: INITIAL SYSTEM SETUP (PREREQUISITES)
+### ==========================================
+
+### 1. Create a Location (Generates locationId: 1)
+   -- Insert locations
+INSERT INTO "Location" (city, street, "buildingNumber", floor, "roomNumber")
+VALUES
+('Bucharest', 'Victoriei Avenue', '10A', '2', '201'),
+('Cluj-Napoca', 'Memorandumului Street', '15', '1', '105'),
+('Sibiu', 'Nicolae Balcescu Street', '7', NULL, NULL),
+('Timisoara', 'Take Ionescu Boulevard', '22B', '3', '310');
+
+
+### 2. Create a Service Type (Generates serviceId: 1)
+-- Insert service types
+INSERT INTO "ServiceType" (name, duration, price)
+VALUES
+('General Consultation', 30, 150.00),
+('Cardiology Consultation', 45, 250.00),
+('Dermatology Consultation', 30, 180.00),
+('Dental Cleaning', 60, 200.00),
+('Blood Test', 15, 80.00),
+('Vaccination', 20, 120.00);
+
+
+### ==========================================
+### STEP 2: USER REGISTRATION
+### ==========================================
+
+### 3. Register Patient User (Generates userId: 1)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+    "email": "choco.lili@example.com",
+    "password": "securepassword123",
+    "role": "PATIENT"
+}
+
+### 4. Register Doctor User (Generates userId: 2)
+# We need a doctor in the system so our patient can interact with them!
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+    "email": "doctor.smith@example.com",
+    "password": "securepassword123",
+    "role": "DOCTOR"
+}
+
+
+### ==========================================
+### STEP 3: AUTHENTICATION
+### ==========================================
+
+### 5. Login Patient 
+# EXECUTE THIS, COPY THE TOKEN FROM THE RESPONSE, AND PASTE IT AT THE TOP AT @token
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+    "email": "patient.doe@example.com",
+    "password": "securepassword123"
+}
+
+
+### ==========================================
+### STEP 4: PROFILE MANIPULATION (PROTECTED)
+### ==========================================
+
+### 6. Create Patient Profile (Generates patientId: 1)
+POST {{baseUrl}}/patients
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "lastName": "Helsinki",
+    "firstName": "Chocolate",
+    "phoneNumber": "+40722672222",
+    "birthDate": "1999-04-12T00:00:00.000Z",
+    "gender": "MALE",
+    "cnp": "1950412123546",
+    "userId": 13,
+    "locationId": 4
+}
+
+### 7. Create Doctor Profile (Generates doctorId: 1)
+# Creating the doctor profile allows the patient to search for them
+POST {{baseUrl}}/doctors
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "lastName": "Smith",
+    "firstName": "Alex",
+    "phoneNumber": "+40733333333",
+    "bio": "Specialist in General Cardiology with over 10 years of experience.",
+    "practiceYears": 10,
+    "userId": 4,
+    "locationId": 1,
+    "serviceIds": [1]
+}
+
+### 8. Update Patient Profile
+PUT {{baseUrl}}/patients/2
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "lastName": "Doe-Updated",
+    "phoneNumber": "+40722999999"
+}
+
+
+### ========================================== 
+### STEP 5: CLINIC BROWSING (PROTECTED)
+### ==========================================
+
+### 9. Get All Doctors (Patient browsing the clinic catalog)
+GET {{baseUrl}}/doctors
+Authorization: Bearer {{token}}
+
+### 10. Get 1 Doctor Details
+GET {{baseUrl}}/doctors/1
+Authorization: Bearer {{token}}
+
+### Get All Patients (For testing purposes, to see the created patient)
+GET {{baseUrl}}/patients
+Authorization: Bearer {{token}}
+
+
+### ==========================================
+### STEP 6: APPOINTMENT LIFECYCLE (PROTECTED)
+### ==========================================
+
+### 11. Create Appointment
+POST {{baseUrl}}/appointments
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "doctorId": 1,
+    "patientId": 2,
+    "serviceId": 1,
+    "appointmentDate": "2026-07-15T00:00:00.000Z",
+    "startTime": "2026-07-15T10:00:00.000Z",
+    "endTime": "2026-07-15T10:30:00.000Z",
+    "notes": "Initial consultation registration."
+}
+
+### 12. Get All Appointments
+GET {{baseUrl}}/appointments
+Authorization: Bearer {{token}}
+
+### 12.1. Get All Appointments for patientId 3
+GET {{baseUrl}}/appointments/patient/3
+Authorization: Bearer {{token}}
+
+### 12.2. Get All Appointments for doctorId 1
+GET {{baseUrl}}/appointments/doctor/1
+Authorization: Bearer {{token}}
+
+### 13. Get a Single Appointment by ID
+GET {{baseUrl}}/appointments/8
+Authorization: Bearer {{token}}
+
+### 14. Update/Reschedule Appointment
+PUT {{baseUrl}}/appointments/8
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "status": "RESCHEDULED",
+    "startTime": "2026-07-15T11:00:00.000Z",
+    "endTime": "2026-07-15T11:30:00.000Z",
+    "notes": "Patient rescheduled to one hour later."
+}
+
+### 15. Cancel/Delete Appointment
+DELETE {{baseUrl}}/appointments/8
+Authorization: Bearer {{token}}
+
+
+### ==========================================
+### STEP 7: ACCOUNT CLOSURE & CLEANUP
+### ==========================================
+
+### 16. Log Out Patient
+POST {{baseUrl}}/auth/logout
+Authorization: Bearer {{token}}
+
+### 17. Delete Patient Profile / Account
+DELETE {{baseUrl}}/patients/3
+Authorization: Bearer {{token}}

@@ -1,6 +1,6 @@
 // usePatients.js
 import { useState, useCallback } from 'react';
-import { patientService } from './patientService';
+import { patientService } from '../services/patientService';
 
 export const usePatients = () => {
   const [patients, setPatients] = useState([]);
@@ -101,25 +101,3 @@ export const usePatients = () => {
 
 export default usePatients;
 
-// CRUD for Patients
-
-/*
- returns:
- const {
-  patients,
-  loading,
-  error,
-  fetchPatients,
-  getPatient,
-  createPatient,
-  updatePatient,
-  deletePatient
-} = usePatients();
-
-inside:
-fetchPatients()  -> GET /patients
-getPatient(id)   -> GET /patients/:id
-createPatient()  -> POST /patients
-updatePatient()  -> PUT /patients/:id
-deletePatient()  -> DELETE /patients/:id
-*/ 

@@ -1,9 +1,9 @@
 services:
-  app:
-    build: .
-    container_name: progmed-app
+  backend:
+    build: ./backend
+    container_name: progmed-backend
     environment:
-      - DATABASE_URL=postgresql://postgres:p0stgre3@postgres-db:5432/progmed?schema=public
+      - DATABASE_URL=postgresql://postgres:p0stgre3@db:5432/progmed?schema=public
       - JWT_SECRET=your_jwt_secret_here
       - NODE_ENV=development
       - PORT=5003
@@ -12,12 +12,12 @@ services:
     depends_on:
       - db
     volumes:
-      - .:/app
+      - ./backend:/app
       - /app/node_modules
 
   db:
     image: postgres:13-alpine
-    container_name: postgres-db
+    container_name: db
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: p0stgre3
@@ -26,6 +26,17 @@ services:
       - "5432:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
+
+  frontend:
+    build: ./frontend
+    container_name: progmed-frontend
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    depends_on:
+      - backend
 
 volumes:
   postgres-data:

@@ -1,27 +1,47 @@
-import React, { useState, useEffect } from 'react';
-import { MdCalendarMonth, MdChevronLeft, MdChevronRight, MdAddBox } from 'react-icons/md';
+import React, { useState, useEffect, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { MdCalendarMonth, MdChevronLeft, MdChevronRight } from 'react-icons/md';
 import CalendarGrid from '../components/CalendarGrid';
 import AppointmentsListModal from '../components/AppointmentsListModal';
 import AppointmentDetailsModal from '../components/AppointmentDetailsModal';
 
+// Import hooks
+import { useAuth } from '../hooks/useAuth';
+import { useAppointments } from '../hooks/useAppointments';
+
 const Calendar = () => {
-  // Pure visual date tracker
+  const navigate = useNavigate();
+
+  // Consume Hooks
+  const { user } = useAuth();
+  const { appointments, getDoctorAppointments, loading } = useAppointments();
+
+  // Local State
   const [currentDate, setCurrentDate] = useState(new Date());
   const [calendarDays, setCalendarDays] = useState([]);
   const [selectedDay, setSelectedDay] = useState(null);
   const [selectedDayAppointments, setSelectedDayAppointments] = useState([]);
   
-  // Presentation Modals State
   const [showAppointmentsModal, setShowAppointmentsModal] = useState(false);
   const [showAppointmentDetailsModal, setShowAppointmentDetailsModal] = useState(false);
   const [selectedAppointmentDetail, setSelectedAppointmentDetail] = useState(null);
 
-  // Static mockup state to display interactive green markers on the grid layout
-  const [appointments] = useState([
-    { id: '1', appointment_date: `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-15`, patient_name: 'John Doe', time: '10:00 AM', structural_type: 'General Checkup' },
-    { id: '2', appointment_date: `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-15`, patient_name: 'Jane Smith', time: '11:30 AM', structural_type: 'Cardiology Follow-up' },
-    { id: '3', appointment_date: `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-18`, patient_name: 'Alex Ardelean', time: '02:00 PM', structural_type: 'Consultation' }
-  ]);
+  // Fetch real appointments on mount based on the logged-in doctor
+  useEffect(() => {
+    // Resolve user profile (prefer hook state, fallback to local storage)
+    const currentUser = user || (localStorage.getItem('userProfile') ? JSON.parse(localStorage.getItem('userProfile')) : null);
+    
+    if (currentUser) {
+      // Determine the correct ID. Adjust priority based on your exact user profile shape.
+      const doctorId = currentUser.doctor?.id || currentUser.doctorId || currentUser.id;
+      
+      if (doctorId) {
+        getDoctorAppointments(doctorId).catch(err => {
+          console.error("Failed to fetch doctor's calendar appointments:", err);
+        });
+      }
+    }
+  }, [user, getDoctorAppointments]);
 
   const getMonthName = (date) => {
     return date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
@@ -37,12 +57,14 @@ const Calendar = () => {
     return day === 0 || day === 6;
   };
 
-  const handleOpenNewAppointment = () => {
-    const targetDate = selectedDay?.fullDate || new Date().toISOString().split('T')[0];
-    window.alert(`UI Action Triggered: Navigate to create appointment for date: ${targetDate}`);
+  // Navigate to edit page passing the appointment data directly through router state
+  const handleEditAppointmentRoute = (appointmentData) => {
+    setShowAppointmentDetailsModal(false);
+    setShowAppointmentsModal(false);
+    navigate('/progmed/edit-appointment', { state: appointmentData });
   };
 
-  const handleEditAppointment = (appointment) => {
+  const handleViewAppointmentDetails = (appointment) => {
     setSelectedAppointmentDetail(appointment);
     setShowAppointmentDetailsModal(true);
   };
@@ -50,7 +72,7 @@ const Calendar = () => {
   const toLocalYMD = (d) =>
     `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-  const generateCalendarDays = (date, appointmentsList) => {
+  const generateCalendarDays = useCallback((date, appointmentsList = []) => {
     const year = date.getFullYear();
     const month = date.getMonth();
     
@@ -60,11 +82,20 @@ const Calendar = () => {
     
     const days = [];
     
-    // Previous month layout filler components
+    // Helper to check for appointments on a specific YYYY-MM-DD
+    const getAppointmentsForDate = (fullDate) => {
+      return appointmentsList.filter(apt => {
+        if (!apt.appointmentDate || apt.status === 'CANCELLED' || apt.status === 'CANCELED') return false;
+        // Extract YYYY-MM-DD from ISO string (e.g., "2026-07-15T00:00:00.000Z")
+        const aptDate = apt.appointmentDate.split('T')[0];
+        return aptDate === fullDate;
+      });
+    };
+
     for (let i = 0; i < startingDayOfWeek; i++) {
       const prevDate = new Date(year, month, -startingDayOfWeek + i + 1);
       const fullDate = toLocalYMD(prevDate);
-      const dayAppointments = appointmentsList.filter(apt => apt.appointment_date === fullDate);
+      const dayAppointments = getAppointmentsForDate(fullDate);
       
       days.push({
         date: prevDate.getDate(),
@@ -78,11 +109,10 @@ const Calendar = () => {
       });
     }
     
-    // Current active grid days
     for (let day = 1; day <= lastDay.getDate(); day++) {
       const currentMonthDate = new Date(year, month, day);
       const fullDate = toLocalYMD(currentMonthDate);
-      const dayAppointments = appointmentsList.filter(apt => apt.appointment_date === fullDate);
+      const dayAppointments = getAppointmentsForDate(fullDate);
       
       days.push({
         date: day,
@@ -96,27 +126,28 @@ const Calendar = () => {
       });
     }
     
-    // Future trailing filler cells
     const totalCells = Math.ceil(days.length / 7) * 7;
     const initialLen = days.length;                
     for (let i = 0; i < totalCells - initialLen; i++) {
       const dayNumber = i + 1;                      
       const nextDate  = new Date(year, month + 1, dayNumber);
+      const fullDate = toLocalYMD(nextDate);
+      const dayAppointments = getAppointmentsForDate(fullDate);
 
       days.push({
         date: dayNumber,
-        fullDate: toLocalYMD(nextDate),
+        fullDate,
         isCurrentMonth: false,
         isToday: isToday(nextDate),
         isWeekend: isWeekend(nextDate),
-        hasAppointments: false,
-        appointmentCount: 0,
+        hasAppointments: dayAppointments.length > 0,
+        appointmentCount: dayAppointments.length,
         isSelected: false,
       });
     }
     
     return days;
-  };
+  }, [selectedDay]);
 
   const goToPreviousMonth = () => {
     setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() - 1));
@@ -132,15 +163,20 @@ const Calendar = () => {
 
   const handleDayPress = (day) => {
     setSelectedDay(day);
-    const dayAppointments = appointments.filter(apt => apt.appointment_date === day.fullDate);
+    // Filter active appointments for this day from real API state
+    const dayAppointments = appointments.filter(apt => {
+      if (!apt.appointmentDate || apt.status === 'CANCELLED' || apt.status === 'CANCELED') return false;
+      return apt.appointmentDate.split('T')[0] === day.fullDate;
+    });
     setSelectedDayAppointments(dayAppointments);
     setShowAppointmentsModal(true);
   };
 
+  // Re-generate grid whenever the month changes, selected day changes, or the real appointments array updates
   useEffect(() => {
     const days = generateCalendarDays(currentDate, appointments);
     setCalendarDays(days);
-  }, [currentDate, selectedDay]);
+  }, [currentDate, selectedDay, appointments, generateCalendarDays]);
 
   const formatSelectedDate = (day) => {
     if (!day || !day.fullDate) return '';
@@ -154,26 +190,28 @@ const Calendar = () => {
   return (
     <div className="flex flex-col min-h-screen relative font-sans bg-gray-50">
       <div className="flex-1 px-4 pt-6 overflow-y-auto pb-24 max-w-2xl mx-auto w-full">
-
-        {/* Head Branding */}
+        
         <div className="flex flex-col items-center mb-6 mt-2">
           <MdCalendarMonth size={50} className="text-blue-500" />
           <h1 className="text-3xl font-bold mt-2 m-0 text-gray-800">Calendar</h1>
           <p className="text-base mt-1 m-0 text-gray-500">Manage your appointments</p>
         </div>
 
-        {/* Controller Bar */}
         <div className="flex justify-between items-center mb-4">
-          <button type="button" onClick={goToPreviousMonth} className="p-2 cursor-pointer bg-transparent border-none">
-            <MdChevronLeft size={30} className="text-blue-500" />
+          <button type="button" onClick={goToPreviousMonth} className="p-2 cursor-pointer bg-transparent border-none focus:outline-none">
+            <MdChevronLeft size={30} className="text-blue-500 hover:text-blue-600 transition-colors" />
           </button>
-          <h2 className="text-xl font-semibold m-0 text-gray-800">{getMonthName(currentDate)}</h2>
-          <button type="button" onClick={goToNextMonth} className="p-2 cursor-pointer bg-transparent border-none">
-            <MdChevronRight size={30} className="text-blue-500" />
+          
+          <div className="flex items-center gap-2">
+            <h2 className="text-xl font-semibold m-0 text-gray-800">{getMonthName(currentDate)}</h2>
+            {loading && <span className="text-xs text-gray-400 animate-pulse">(Updating...)</span>}
+          </div>
+          
+          <button type="button" onClick={goToNextMonth} className="p-2 cursor-pointer bg-transparent border-none focus:outline-none">
+            <MdChevronRight size={30} className="text-blue-500 hover:text-blue-600 transition-colors" />
           </button>
         </div>
 
-        {/* Informative Color Key Layout */}
         <div className="pb-4 pt-2">
           <div className="flex justify-around items-center rounded-lg p-3 shadow-sm bg-white border border-gray-200">
             <div className="flex flex-col items-center">
@@ -191,7 +229,6 @@ const Calendar = () => {
           </div>
         </div>
 
-        {/* Header Grid Elements */}
         <div className="flex justify-around mb-2">
           {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
             <div key={day} className="w-12 flex justify-center items-center">
@@ -200,15 +237,14 @@ const Calendar = () => {
           ))}
         </div>
 
-        {/* Matrix Renderer */}
         <CalendarGrid
-          loading={false}
           calendarDays={calendarDays}
           selectedDay={selectedDay}
           onDayPress={handleDayPress}
         />
       </div>
 
+      {/* Renders list of appointments for the day */}
       <AppointmentsListModal
         isOpen={showAppointmentsModal}
         onClose={() => {
@@ -219,17 +255,15 @@ const Calendar = () => {
         selectedDay={selectedDay}
         appointments={selectedDayAppointments}
         formatSelectedDate={formatSelectedDate}
-        onAppointmentSelect={handleEditAppointment}
+        onAppointmentSelect={handleViewAppointmentDetails} // Intermediary view step
       />
 
+      {/* Renders the specific details of a single appointment */}
       <AppointmentDetailsModal
         isOpen={showAppointmentDetailsModal}
         onClose={() => setShowAppointmentDetailsModal(false)}
         appointmentData={selectedAppointmentDetail}
-        onEdit={(data) => {
-          setShowAppointmentDetailsModal(false);
-          window.alert(`UI Action Triggered: Edit active data record wrapper.`);
-        }}
+        onEdit={() => handleEditAppointmentRoute(selectedAppointmentDetail)}
       />
     </div>
   );

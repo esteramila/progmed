@@ -1,0 +1,21 @@
+@baseUrl = http://localhost:5003
+
+### Register Admin User
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+    "email": "admin@example.com",
+    "password": "adminpassword123",
+    "role": "ADMIN"
+}
+
+### Register Clinic User
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+    "email": "clinic@example.com",
+    "password": "clinicpassword123",
+    "role": "CLINIC"
+}

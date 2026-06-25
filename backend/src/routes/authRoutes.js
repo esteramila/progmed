@@ -59,8 +59,13 @@ router.post('/login', async (req, res) => {
   }
 
   try {
+    // UPDATED: Include patient and doctor relations in the fetch
     const user = await prisma.user.findUnique({
       where: { email },
+      include: {
+        patient: true, // Attaches the patient profile to the user object
+        doctor: true   // Attaches the doctor profile to the user object
+      }
     });
 
     if (!user) { 
@@ -86,7 +91,7 @@ router.post('/login', async (req, res) => {
 
     const { password: _, ...userWithoutPassword } = user;
 
-    // Return token AND user data (expected by authService.login)
+    // The returned user object now natively includes user.patient and user.doctor
     res.status(200).json({ token, user: userWithoutPassword });
   } catch (err) {
     console.error('Login error:', err.message);
@@ -173,6 +178,27 @@ router.post('/logout', (req, res) => {
   // or tracking active sessions in the database, you would handle that logic here.
   
   res.status(200).json({ message: 'Logged out successfully.' });
+});
+
+// DELETE /auth/user/:id - Delete a user account directly (for users without profiles)
+router.delete('/user/:id', async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    
+    if (isNaN(id)) {
+      return res.status(400).json({ message: 'Invalid user ID format.' });
+    }
+
+    await prisma.user.update({
+      where: { id },
+      data: { status: 'DELETED' }
+    });
+
+    res.status(200).json({ message: 'User account soft-deleted successfully.' });
+  } catch (error) {
+    console.error(`Error deleting user ${req.params.id}:`, error);
+    res.status(500).json({ message: 'Failed to delete user account.' });
+  }
 });
 
 export default router;

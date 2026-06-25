@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { appointmentService } from './appointmentService';
+import { appointmentService } from '../services/appoinmentService';
 
 export const useAppointments = () => {
   const [appointments, setAppointments] = useState([]);
@@ -15,6 +15,40 @@ export const useAppointments = () => {
       setAppointments(data);
     } catch (err) {
       setError(err.message || 'An error occurred while fetching appointments.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  // GET appointments for a specific patient
+  const getPatientAppointments = useCallback(async (patientId) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await appointmentService.fetchAppointmentsByPatient(patientId);
+      // Update the state with the patient's specific appointments
+      setAppointments(data); 
+      return data;
+    } catch (err) {
+      setError(err.message || 'An error occurred while fetching patient appointments.');
+      throw err;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  // GET appointments for a specific doctor
+  const getDoctorAppointments = useCallback(async (doctorId) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await appointmentService.fetchAppointmentsByDoctor(doctorId);
+      // Update the state with the doctor's specific appointments
+      setAppointments(data); 
+      return data;
+    } catch (err) {
+      setError(err.message || 'An error occurred while fetching doctor appointments.');
+      throw err;
     } finally {
       setLoading(false);
     }
@@ -94,28 +128,10 @@ export const useAppointments = () => {
     error,
     refreshAppointments: fetchAppointments, // Exposed helper to re-fetch on demand
     getAppointment,
+    getPatientAppointments,
+    getDoctorAppointments,
     createAppointment,
     updateAppointment,
     cancelAppointment
   };
 };
-
-// CRUD for Appointments
-
-/*
-returns:
-const {
-  appointments,
-  getAppointment,
-  createAppointment,
-  updateAppointment,
-  cancelAppointment
-} = useAppointments();
-
-inside:
-fetchAppointments()  -> GET /appointments
-getAppointment(id)   -> GET /appointments/:id
-createAppointment()  -> POST /appointments
-updateAppointment()  -> PUT /appointments/:id
-cancelAppointment()  -> DELETE /appointments/:id
-*/

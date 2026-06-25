@@ -1,20 +1,23 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
-import {
-  MdSettings, MdBugReport, MdClose, MdNavigation, MdRefresh
-} from 'react-icons/md';
-import {
-  FiShield, FiLogOut, FiTrash2, FiChevronRight
-} from 'react-icons/fi';
+import { useNavigate } from 'react-router-dom';
+import { MdSettings } from 'react-icons/md';
+import { FiShield, FiLogOut, FiTrash2, FiChevronRight } from 'react-icons/fi';
+
+// Import the custom hooks
+import { useAuth } from '../hooks/useAuth';
+import { useDoctors } from '../hooks/useDoctors';
+import { usePatients } from '../hooks/usePatients';
 
 const Settings = () => {
   const navigate = useNavigate();
 
+  // Consume hooks
+  const { user, logout } = useAuth();
+  const { deleteDoctor } = useDoctors();
+  const { deletePatient } = usePatients();
+
   // State
   const [refreshing, setRefreshing] = useState(false);
-  const [debugModalVisible, setDebugModalVisible] = useState(false);
-  const [debugData, setDebugData] = useState(null);
-  const [loadingDebug, setLoadingDebug] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
 
   const onRefresh = async () => {
@@ -26,10 +29,11 @@ const Settings = () => {
   const handleLogout = async () => {
     if (window.confirm('Are you sure you want to log out?')) {
       try {
-        localStorage.removeItem('userToken');
+        // useAuth handles the localStorage clearing and state reset
+        await logout();
         navigate('/', { replace: true });
       } catch (error) {
-        console.log('Error logging out:', error);
+        console.error('Error logging out:', error);
       }
     }
   };
@@ -42,42 +46,46 @@ const Settings = () => {
     if (isConfirmed) {
       setDeletingAccount(true);
       try {
-        const userToken = localStorage.getItem('userToken');
-        if (!userToken) {
-          throw new Error('No user token found');
+        if (!user) {
+          throw new Error('Valid User identity parameter not found. Please log in again.');
         }
 
-        const userData = JSON.parse(userToken);
-        const userId =
-          userData.userData?.id ||
-          userData.userData?._id ||
-          userData.userData?.doctorId ||
-          userData.id ||
-          userData._id;
+        const role = user.role || user.userType || 'PATIENT';
+        
+        // 1. Safely extract the Profile ID (without falling back to user.id!)
+        const profileId = role === 'DOCTOR' 
+          ? (user.doctor?.id || user.doctorId) 
+          : (user.patient?.id || user.patientId);
 
-        if (!userId) {
-          throw new Error('User ID not found');
-        }
-
-        const response = await fetch(
-          `https://med-shed-backend.vercel.app/api/deleteUser/${userId}`,
-          {
-            method: 'DELETE',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ userType: userData.userType }),
+        // 2. Route the deletion based on whether they have a profile yet
+        if (profileId) {
+          // They have a profile, delete it via the normal route
+          if (role === 'DOCTOR') {
+            await deleteDoctor(profileId);
+          } else {
+            await deletePatient(profileId);
           }
-        );
+        } else {
+          // They ONLY have a User account. Call the new auth fallback route.
+          const token = localStorage.getItem('token');
+          const response = await fetch(`http://localhost:5003/auth/user/${user.id}`, {
+            method: 'DELETE',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${token}` // Assuming your backend expects a token
+            }
+          });
 
-        if (!response.ok) {
-          const errorData = await response.json().catch(() => ({}));
-          throw new Error(
-            errorData.message || `HTTP ${response.status}: ${response.statusText}`
-          );
+          if (!response.ok) {
+            throw new Error('Failed to delete the base user account.');
+          }
         }
 
-        localStorage.removeItem('userToken');
-        window.alert('Account Deleted: Your account has been successfully deleted.');
+        // Clean up session and redirect
+        await logout();
+        window.alert('Account Deleted: Your data records have been removed successfully.');
         navigate('/', { replace: true });
+
       } catch (error) {
         console.error('Error deleting account:', error);
         window.alert(
@@ -86,30 +94,6 @@ const Settings = () => {
       } finally {
         setDeletingAccount(false);
       }
-    }
-  };
-
-  const handleDebugDB = async () => {
-    setLoadingDebug(true);
-    try {
-      const response = await fetch('https://med-shed-back.vercel.app/api/debug-db');
-
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-      }
-
-      const data = await response.json();
-      setDebugData(data);
-      setDebugModalVisible(true);
-    } catch (error) {
-      console.error('Debug DB Error:', error);
-      window.alert(
-        `Debug Error: Failed to fetch debug data: ${
-          error instanceof Error ? error.message : 'Unknown error'
-        }`
-      );
-    } finally {
-      setLoadingDebug(false);
     }
   };
 
@@ -129,8 +113,6 @@ const Settings = () => {
     </button>
   );
 
-  const isDev = process.env.NODE_ENV === 'development';
-
   return (
     <div className="flex flex-col min-h-screen relative font-sans bg-gray-50">
       <div className="flex-1 px-6 pt-8 overflow-y-auto pb-24 max-w-2xl mx-auto w-full">
@@ -146,7 +128,7 @@ const Settings = () => {
           <ActionRow
             label="Privacy & Safety Policy"
             icon={<FiShield size={20} className="text-gray-500" />}
-            onPress={() => window.open('', '_blank')}
+            onPress={() => window.open('https://example.com/privacy', '_blank')}
           />
 
           <ActionRow

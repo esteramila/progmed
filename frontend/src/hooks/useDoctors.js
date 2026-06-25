@@ -1,6 +1,6 @@
 // useDoctors.js
 import { useState, useEffect, useCallback } from 'react';
-import { doctorService } from './doctorService';
+import { doctorService } from '../services/doctorService';
 
 export const useDoctors = () => {
   const [doctors, setDoctors] = useState([]);
@@ -109,23 +109,3 @@ export const useDoctors = () => {
   };
 };
 
-// CRUD for Doctors
-
-/*
- returns:
-const {
-  doctors,
-  loading,
-  getDoctor,
-  createDoctor,
-  updateDoctor, // including availability, serviceTypes, and personalInfo
-  deleteDoctor
-} = useDoctors();
-
-inside:
-fetchDoctors()  -> GET /doctors
-getDoctor(id)   -> GET /doctors/:id
-createDoctor()  -> POST /doctors
-updateDoctor()  -> PUT /doctors/:id
-deleteDoctor()  -> DELETE /doctors/:id
-*/ 
