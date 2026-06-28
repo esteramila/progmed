@@ -103,20 +103,6 @@ const PatientForm = ({
         />
       </div>
 
-      {/* City Option Grid Mapping */}
-      <SelectField
-        label="City"
-        value={formData.city || ''}
-        onChange={(e) => onChange('city', e.target.value)}
-        placeholder="Select your city"
-        options={[
-          { value: 'Bucharest', label: 'Bucharest' },
-          { value: 'Cluj-Napoca', label: 'Cluj-Napoca' },
-          { value: 'Timișoara', label: 'Timișoara' },
-          { value: 'Sibiu', label: 'Sibiu' }
-        ]}
-      />
-
       {/* National Identity Code Field (CNP) */}
       <Field
         label="Identity Card Number (CNP)"

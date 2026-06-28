@@ -59,7 +59,7 @@ const Payment = () => {
 
         <div className="flex flex-col gap-3 mb-8">
           <label className="block text-sm font-medium mb-1 text-gray-800">
-            Available Options for: <span className="text-blue-600 font-semibold">{patientData.name}</span> {patientData.id && `(ID: ${patientData.id})`}
+            Available Options for: <span className="text-blue-600 font-semibold">{patientData.name}</span>
           </label>
 
           <button

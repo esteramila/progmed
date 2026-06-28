@@ -9,7 +9,7 @@ const CardDoctor = ({ doctor, onClick }) => {
   const doctorName = `Dr. ${doctor.firstName || ''} ${doctor.lastName || ''}`;
   
   // Grabs the primary specialty name from services array fallback
-  const specialty = doctor.services?.[0]?.name || 'General Practitioner';
+  const specialty = doctor.services?.[1]?.name;
   
   // Extracts the real nested object fields
   const city = doctor.location?.city || 'N/A';

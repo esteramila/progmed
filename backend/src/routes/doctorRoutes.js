@@ -71,7 +71,7 @@ router.post('/', async (req, res) => {
       practiceYears,
       userId,
       locationId,
-      serviceIds // Optional: Array of service IDs if you assign services on creation
+      serviceIds // Array of service IDs to assign services on creation
     } = req.body;
 
     if (!lastName || !firstName || !userId || !locationId || practiceYears === undefined) {

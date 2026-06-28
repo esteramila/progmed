@@ -10,17 +10,14 @@ const AppointmentsListModal = ({
   appointments,
   formatSelectedDate,
   onAppointmentSelect,
+  isDoctorView // <--- 1. ADD THIS PROP
 }) => {
-  // 1. ALL HOOKS MUST BE CALLED FIRST
   const navigate = useNavigate();
 
-  // 2. THEN CONDITIONAL RETURNS
   if (!isOpen || !selectedDay) return null;
 
   const handleBookNewAppointment = () => {
     onClose();
-    
-    // 3. Pass the selected date via router state
     navigate('/progmed/new-appointment', { 
       state: { selectedDate: selectedDay.fullDate } 
     });
@@ -59,6 +56,7 @@ const AppointmentsListModal = ({
             }}
             emptyIconSize={40}
             emptyTitle="No appointments for this day"
+            isDoctor={isDoctorView} // <--- 2. PASS IT TO THE LIST HERE
           />
         </div>
 

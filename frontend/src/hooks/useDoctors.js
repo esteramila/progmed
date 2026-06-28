@@ -27,7 +27,7 @@ export const useDoctors = () => {
     loadDoctors();
   }, [loadDoctors]);
 
-  // GET /doctors/:id
+  // GET /doctors/:id - doctor details
   const getDoctor = useCallback(async (id) => {
     setLoading(true);
     setError(null);

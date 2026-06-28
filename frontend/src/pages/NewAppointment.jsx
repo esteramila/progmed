@@ -22,14 +22,13 @@ const NewAppointment = () => {
     status: 'SCHEDULED'
   });
 
-  // 2. Consume the custom hooks
-  // Note: useDoctors auto-fetches on mount, so we just destructure what we need.
+  // useDoctors auto-fetches on mount, so i just destructure what i need
   const { doctors, loading: doctorsLoading, error: doctorsError } = useDoctors();
   
-  // Note: usePatients requires a manual trigger, so we extract fetchPatients as well.
+  // usePatients needs a manual trigger, so i extract fetchPatients too
   const { patients, loading: patientsLoading, error: patientsError, fetchPatients } = usePatients();
 
-  // 3. Fetch patients on mount
+  // Fetch patients on mount
   useEffect(() => {
     fetchPatients();
   }, [fetchPatients]);
@@ -60,7 +59,7 @@ const NewAppointment = () => {
         <div className="flex flex-col items-center mb-6">
           <MdAddBox size={50} className="text-blue-500" />
           <h1 className="text-3xl font-bold mt-2 m-0 text-gray-800">New Appointment</h1>
-          <p className="text-base mt-1 m-0 text-gray-500">Create a new appointment profile</p>
+          <p className="text-base mt-1 m-0 text-gray-500">Create your next appointment</p>
         </div>
 
         <div className="rounded-lg shadow-sm p-6 bg-white border border-gray-200 mb-6">

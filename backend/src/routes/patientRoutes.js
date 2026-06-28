@@ -3,7 +3,7 @@ import prisma from '../prismaClient.js'; // Ensure this matches your project str
 
 const router = express.Router();
 
-// 1. GET /patients - Fetch all patients
+// GET /patients - Fetch all patients
 router.get('/', async (req, res) => {
   try {
     const patients = await prisma.patient.findMany({
@@ -15,7 +15,7 @@ router.get('/', async (req, res) => {
             email: true,
             role: true,
             status: true,
-            // Exclude password for security
+            // Password excluded
           },
         },
       },
@@ -27,7 +27,7 @@ router.get('/', async (req, res) => {
   }
 });
 
-// 2. GET /patients/:id - Fetch details for a specific patient
+// GET /patients/:id - Fetch details for a specific patient
 router.get('/:id', async (req, res) => {
   try {
     const id = parseInt(req.params.id);
@@ -47,7 +47,7 @@ router.get('/:id', async (req, res) => {
             status: true,
           },
         },
-        // appointments: true // Optional: uncomment if you want to pull their schedule history
+        appointments: true // For schedule history
       },
     });
 
@@ -62,7 +62,7 @@ router.get('/:id', async (req, res) => {
   }
 });
 
-// 3. POST /patients - Register a new patient profile
+// POST /patients - Register a new patient profile
 router.post('/', async (req, res) => {
   try {
     const {
@@ -105,7 +105,7 @@ router.post('/', async (req, res) => {
   }
 });
 
-// 4. PUT /patients/:id - Update patient details
+// PUT /patients/:id - Update patient details
 router.put('/:id', async (req, res) => {
   try {
     const id = parseInt(req.params.id);

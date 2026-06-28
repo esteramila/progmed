@@ -1,42 +1,23 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { 
   MdPeople, 
   MdSearch
 } from 'react-icons/md';
 import DoctorDetailsModal from '../components/DoctorDetailsModal';
 import List from '../components/List';
-import { doctorService } from '../services/doctorService'; // Make sure this path is correct
+import { useDoctors } from '../hooks/useDoctors'; // Adjust the import path as needed
 
 const SearchDoctors = () => {
-  // State for fetching
-  const [doctors, setDoctors] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState(null);
+  // 1. Replace local state and useEffect with the custom hook
+  // We rename 'loading' to 'isLoading' to match your existing JSX
+  const { doctors, loading: isLoading, error } = useDoctors();
 
-  // State for UI interactions
+  // 2. State for UI interactions remains the same
   const [showDoctorModal, setShowDoctorModal] = useState(false);
   const [selectedDoctorId, setSelectedDoctorId] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Fetch data on component mount
-  useEffect(() => {
-    const loadDoctors = async () => {
-      try {
-        setIsLoading(true);
-        const data = await doctorService.fetchDoctors();
-        setDoctors(data);
-      } catch (err) {
-        console.error("Failed to fetch doctors:", err);
-        setError(err.message);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    loadDoctors();
-  }, []); // Empty dependency array means this runs once on mount
-
-  // Filter logic based on the real data structure
+  // 3. Filter logic remains exactly the same
   const filteredDoctors = doctors.filter((doctor) => {
     const query = searchQuery.toLowerCase();
     
@@ -44,13 +25,13 @@ const SearchDoctors = () => {
     const fullName = `${doctor.firstName || ''} ${doctor.lastName || ''}`.toLowerCase();
     const city = doctor.location?.city?.toLowerCase() || '';
     const street = doctor.location?.street?.toLowerCase() || '';
-    const serviceName = doctor.services?.[0]?.name?.toLowerCase() || '';
+    const serviceType = doctor.services?.[1]?.name?.toLowerCase() || '';
 
     return (
       fullName.includes(query) ||
       city.includes(query) ||
       street.includes(query) ||
-      serviceName.includes(query)
+      serviceType.includes(query)
     );
   });
 

@@ -33,13 +33,11 @@ const SearchPatients = () => {
     const fullName = `${patient.firstName || ''} ${patient.lastName || ''}`.toLowerCase();
     const email = patient.user?.email?.toLowerCase() || '';
     const phone = patient.phoneNumber || '';
-    const cnp = patient.cnp || ''; // Added CNP as a highly useful search parameter
 
     return (
       fullName.includes(query) ||
       email.includes(query) ||
-      phone.includes(query) ||
-      cnp.includes(query)
+      phone.includes(query)
     );
   });
 

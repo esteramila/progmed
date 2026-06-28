@@ -23,15 +23,17 @@ import Navigation from './Navigation.jsx';
 // Utility Route Guard Wrapper for programmatic security boundaries
 const RoleRouteGuard = ({ children, allowedRoles }) => {
   const location = useLocation();
-  const tokenData = localStorage.getItem('userToken');
+  const token = localStorage.getItem('token');
+  const userProfileString = localStorage.getItem('userProfile');
   
-  if (!tokenData) {
+  // If either the token or the profile is missing, they aren't fully logged in
+  if (!token || !userProfileString) {
     return <Navigate to="/login" replace state={{ from: location }} />;
   }
 
   try {
-    const parsed = JSON.parse(tokenData);
-    const userRole = parsed?.user?.role || parsed?.userData?.role || parsed?.role;
+    const parsedUser = JSON.parse(userProfileString);
+    const userRole = parsedUser?.role;
     
     if (!userRole || !allowedRoles.includes(userRole)) {
       // If unauthorized, redirect internally to a safe shared fallback view
@@ -60,10 +62,6 @@ function MainMenu() {
             Create Patient Profile
           </button>
         </div>
-        <hr className="my-6 border-gray-200" />
-        <button onClick={() => navigate('/progmed/home')} className="text-sm text-blue-600 font-semibold hover:underline">
-          Go to Dashboard →
-        </button>
       </div>
     </section>
   );

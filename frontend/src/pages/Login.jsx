@@ -5,16 +5,12 @@ import {
   MdPersonAdd 
 } from 'react-icons/md';
 
-import SecurityCodeModal from '../components/SecurityCodeModal';
-import PassResetModal from '../components/PassResetModal';
-
-// Import your custom hook (adjust the path if necessary based on your folder structure)
 import { useAuth } from '../hooks/useAuth';
 
 function Login() {
     const navigate = useNavigate();
     
-    // Destructure the needed methods and states from your hook
+    // Destructure the needed methods and states
     const { 
         login, 
         requestPasswordReset, 
@@ -28,11 +24,6 @@ function Login() {
     const [password, setPassword] = useState('');
     const [formError, setFormError] = useState('');
 
-    // Modal visibility and flow states
-    const [showVerifyEmailModal, setShowVerifyEmailModal] = useState(false);
-    const [showResetPasswordModal, setShowResetPasswordModal] = useState(false);
-    const [resetCode, setResetCode] = useState(''); // Stores the code from the first modal
-
     const handleLogin = async (e) => {
         e.preventDefault();
         setFormError('');
@@ -43,13 +34,13 @@ function Login() {
         }
 
         try {
-            // 1. Capture the response data from your login function
+            // Capture res
             const data = await login(email, password);
             
-            // 2. Extract the user's role
+            // Extract user role
             const userRole = data.user.role; 
 
-            // 3. Route them to the correct dashboard based on their role
+            // Route to calendar, home, reg-doc
             if (userRole === 'DOCTOR') {
                 navigate('/progmed/calendar');
             } else if (userRole === 'PATIENT') {
@@ -120,27 +111,6 @@ function Login() {
                                 />
                             </div>
                         </div>
-
-                        {/* Forgot Password Link */}
-                        <button 
-                            type="button"
-                            onClick={async () => {
-                                setFormError('');
-                                if (email) {
-                                    try {
-                                        await requestPasswordReset(email);
-                                        setShowVerifyEmailModal(true);
-                                    } catch (err) {
-                                        setFormError('Failed to send reset code. Please check your email and try again.');
-                                    }
-                                } else {
-                                    setFormError('Please type your email address first to request a code.');
-                                }
-                            }}
-                            className="block w-full text-right text-blue-600 text-sm font-medium mb-4 bg-transparent border-none cursor-pointer hover:underline"
-                        >
-                            Forgot Password?
-                        </button>
                     </div>
 
                     {/* Sign In Button */}
@@ -175,37 +145,6 @@ function Login() {
                     </p>
                 </div>
             </div>
-
-            {/* MODALS FLOW */}
-            <SecurityCodeModal 
-                isVisible={showVerifyEmailModal}
-                targetEmail={email} 
-                onClose={() => setShowVerifyEmailModal(false)}
-                onVerify={(code) => {
-                    // Save the code locally so we can pass it to the resetPassword function later
-                    setResetCode(code);
-                    setShowVerifyEmailModal(false);
-                    setShowResetPasswordModal(true);
-                }}
-            />
-
-            <PassResetModal 
-                isVisible={showResetPasswordModal}
-                initialEmail={email}
-                onClose={() => setShowResetPasswordModal(false)}
-                onResetPassword={async (targetEmail, newPassword) => {
-                    try {
-                        // Pass the stored code and the new password to your hook
-                        await resetPassword(resetCode, newPassword);
-                        setShowResetPasswordModal(false);
-                        setResetCode(''); // Clear code from state after success
-                        alert("Password successfully reset! You can now log in.");
-                    } catch (err) {
-                        console.error("Failed to reset password:", err);
-                        // The PassResetModal could ideally handle its own local errors too
-                    }
-                }}
-            />
         </div>
     );
 }

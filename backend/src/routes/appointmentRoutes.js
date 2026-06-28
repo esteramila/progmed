@@ -30,7 +30,7 @@ router.get('/patient/:patientId', async (req, res) => {
   try {
     const patientId = parseInt(req.params.patientId);
 
-    // Optional but recommended: check if the parsed ID is a valid number
+    // Check if the parsed ID is a valid number
     if (isNaN(patientId)) {
       return res.status(400).json({ error: 'Invalid patient ID provided.' });
     }
@@ -67,7 +67,7 @@ router.get('/doctor/:doctorId', async (req, res) => {
   try {
     const doctorId = parseInt(req.params.doctorId);
 
-    // Optional but recommended: check if the parsed ID is a valid number
+    // Check if the parsed ID is a valid number
     if (isNaN(doctorId)) {
       return res.status(400).json({ error: 'Invalid doctor ID provided.' });
     }
@@ -189,16 +189,14 @@ router.delete('/:id', async (req, res) => {
   try {
     const id = parseInt(req.params.id);
 
-    // Option 1: Hard Delete (Removes the record entirely)
+    // Hard Delete
     /*
     await prisma.appointment.delete({
       where: { id },
     });
     */
 
-    // Option 2: Soft Delete / Status Update (Recommended for medical/scheduling apps)
-    // Since you have an AppointmentStatus enum with 'CANCELED', updating the status 
-    // is usually safer than a hard DB delete to preserve historical records.
+    // Soft Delete / Status Update
     const canceledAppointment = await prisma.appointment.update({
       where: { id },
       data: { status: 'CANCELED' },

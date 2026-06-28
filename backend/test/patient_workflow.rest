@@ -1,5 +1,5 @@
 @baseUrl = http://localhost:5003
-@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6Mywicm9sZSI6IlBBVElFTlQiLCJpYXQiOjE3ODIzNDk4MTIsImV4cCI6MTc4MjQzNjIxMn0.t3l0xsXyFLm_thcmFQLtwat7kN2-Y1OJggpGhnOH7jk
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6Mywicm9sZSI6IlBBVElFTlQiLCJpYXQiOjE3ODI1MDQ5MTAsImV4cCI6MTc4MjU5MTMxMH0.tvX2ZPzP1ybWR-Ba8XPDmojbboW3-7bfPLxLlcV9_ng
 
 ### ==========================================
 ### STEP 1: INITIAL SYSTEM SETUP (PREREQUISITES)
@@ -58,7 +58,7 @@ Content-Type: application/json
 ### ==========================================
 
 ### 5. Login Patient 
-# EXECUTE THIS, COPY THE TOKEN FROM THE RESPONSE, AND PASTE IT AT THE TOP AT @token
+# After running this, I take the token and put it at the top at @token
 POST {{baseUrl}}/auth/login
 Content-Type: application/json
 

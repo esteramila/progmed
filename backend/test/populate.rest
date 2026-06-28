@@ -1,0 +1,76 @@
+@baseUrl = http://localhost:5003
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6OSwicm9sZSI6IlBBVElFTlQiLCJpYXQiOjE3ODI2NDY2MDEsImV4cCI6MTc4MjczMzAwMX0.OF3alMiuI3mDDna3oD3oK4GGmzwYo-0JR5TwaBZKZjQ
+
+### Register User
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+    "email": "admin.progmed@gmail.com",
+    "password": "aaaaaaA1",
+    "role": "ADMIN"
+}
+
+### Login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+    "email": "persida.hubar@gmail.com",
+    "password": "aaaaaaA1"
+}
+
+
+### Create Patient Profile
+POST {{baseUrl}}/patients
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "lastName": "Hubar",
+    "firstName": "Persida",
+    "phoneNumber": "+40722662558",
+    "birthDate": "1990-01-12T00:00:00.000Z",
+    "gender": "FEMALE",
+    "cnp": "6030701329992",
+    "userId": 9,
+    "locationId": 3
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+### Create Doctor Profile (Generates doctorId: 1)
+# Creating the doctor profile allows the patient to search for them
+POST {{baseUrl}}/doctors
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "lastName": "Bacovia",
+    "firstName": "George",
+    "phoneNumber": "+40553457730",
+    "bio": "Pediatru",
+    "practiceYears": 7,
+    "userId": 5,
+    "locationId": 3,
+    "serviceIds": [1, 5]
+}

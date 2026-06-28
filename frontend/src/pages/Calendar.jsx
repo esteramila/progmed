@@ -4,6 +4,7 @@ import { MdCalendarMonth, MdChevronLeft, MdChevronRight } from 'react-icons/md';
 import CalendarGrid from '../components/CalendarGrid';
 import AppointmentsListModal from '../components/AppointmentsListModal';
 import AppointmentDetailsModal from '../components/AppointmentDetailsModal';
+import PatientDetailsModal from '../components/PatientDetailsModal'; // Added Import
 
 // Import hooks
 import { useAuth } from '../hooks/useAuth';
@@ -25,6 +26,10 @@ const Calendar = () => {
   const [showAppointmentsModal, setShowAppointmentsModal] = useState(false);
   const [showAppointmentDetailsModal, setShowAppointmentDetailsModal] = useState(false);
   const [selectedAppointmentDetail, setSelectedAppointmentDetail] = useState(null);
+  
+  // New state for PatientDetailsModal
+  const [showPatientDetailsModal, setShowPatientDetailsModal] = useState(false);
+  const [selectedPatient, setSelectedPatient] = useState(null);
 
   // Fetch real appointments on mount based on the logged-in doctor
   useEffect(() => {
@@ -67,6 +72,12 @@ const Calendar = () => {
   const handleViewAppointmentDetails = (appointment) => {
     setSelectedAppointmentDetail(appointment);
     setShowAppointmentDetailsModal(true);
+  };
+
+  // New handler for opening patient details
+  const handleViewPatientDetails = (patientData) => {
+    setSelectedPatient(patientData);
+    setShowPatientDetailsModal(true);
   };
 
   const toLocalYMD = (d) =>
@@ -264,6 +275,14 @@ const Calendar = () => {
         onClose={() => setShowAppointmentDetailsModal(false)}
         appointmentData={selectedAppointmentDetail}
         onEdit={() => handleEditAppointmentRoute(selectedAppointmentDetail)}
+        onPatientClick={handleViewPatientDetails} // Passed down to open the patient modal
+      />
+
+      {/* Renders the specific details of a patient */}
+      <PatientDetailsModal
+        isOpen={showPatientDetailsModal}
+        onClose={() => setShowPatientDetailsModal(false)}
+        patientData={selectedPatient}
       />
     </div>
   );

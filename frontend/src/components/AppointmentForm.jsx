@@ -3,9 +3,44 @@ import { Field, SelectField } from './ui/FormUI';
 // Adjust the import path based on your folder structure
 import { useAppointments } from '../hooks/useAppointments'; 
 
+// Helper object to sort days logically (Monday -> Sunday)
+const DAY_ORDER = {
+  'MONDAY': 1, 'TUESDAY': 2, 'WEDNESDAY': 3, 'THURSDAY': 4,
+  'FRIDAY': 5, 'SATURDAY': 6, 'SUNDAY': 7
+};
+
 const AppointmentForm = ({ formData, setFormData, doctors = [], patients = [] }) => {
-  // Initialize the useAppointments hook
   const { appointments: doctorAppointments, getDoctorAppointments } = useAppointments();
+
+  // parse userProfile from localstorage
+  let userRole = null;
+  let currentPatientId = null;
+
+  const userProfileStr = localStorage.getItem('userProfile');
+  if (userProfileStr) {
+    try {
+      const userProfile = JSON.parse(userProfileStr);
+      userRole = userProfile.role;
+      
+      if (userRole === 'PATIENT' && userProfile.patient) {
+        currentPatientId = userProfile.patient.id; 
+      }
+    } catch (error) {
+      console.error("Error parsing userProfile from localStorage:", error);
+    }
+  }
+
+  const isPatientUser = userRole === 'PATIENT';
+
+  // Pre-fill the patientId automatically if the logged-in user is a PATIENT
+  useEffect(() => {
+    if (isPatientUser && currentPatientId && formData.patientId !== currentPatientId) {
+      setFormData(prev => ({
+        ...prev,
+        patientId: currentPatientId
+      }));
+    }
+  }, [isPatientUser, currentPatientId, setFormData, formData.patientId]);
 
   // Fetch appointments whenever the selected doctor changes
   useEffect(() => {
@@ -36,18 +71,14 @@ const AppointmentForm = ({ formData, setFormData, doctors = [], patients = [] })
     const days = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
     const dayOfWeek = days[dateObj.getDay()];
 
-    // Map booked appointments for the selected date into start/end minute ranges
+    // Map booked appointments into start/end minute ranges AND sort them chronologically
     const bookedRanges = doctorAppointments
       .filter(apt => {
-        // Exclude cancelled appointments (if your API uses statuses)
         if (apt.status === 'CANCELLED') return false; 
-        
-        // Extract "YYYY-MM-DD" from "2026-07-02T11:00:00.000Z"
         const aptDateStr = apt.appointmentDate?.substring(0, 10);
         return aptDateStr === formData.appointmentDate;
       })
       .map(apt => {
-        // Extract "HH:MM" strictly from the UTC strings
         const startStr = apt.startTime.substring(11, 16);
         const endStr = apt.endTime.substring(11, 16);
         
@@ -58,9 +89,10 @@ const AppointmentForm = ({ formData, setFormData, doctors = [], patients = [] })
           startMin: (startH * 60) + startM,
           endMin: (endH * 60) + endM
         };
-      });
+      })
+      .sort((a, b) => a.startMin - b.startMin); // Sort to ensure we hit the earliest overlap first
 
-    // Find the doctor's schedules for this specific day
+    // find doctor schedules for this specific day
     const dailySchedules = selectedDoctor.schedules?.filter(s => s.day === dayOfWeek) || [];
     const slots = [];
 
@@ -74,19 +106,17 @@ const AppointmentForm = ({ formData, setFormData, doctors = [], patients = [] })
       let currentMin = (startH * 60) + startM;
       const scheduleEndMin = (endH * 60) + endM;
 
-      // Increment by service duration to generate slots
+      // increment by service duration to generate slots
       while (currentMin + duration <= scheduleEndMin) {
         const slotStartMin = currentMin;
         const slotEndMin = currentMin + duration;
 
-        // Check if the proposed slot overlaps with any booked appointments
-        // Two intervals [A, B] and [C, D] overlap if (A < D) AND (B > C)
-        const isOverlapping = bookedRanges.some(booked => {
+        // NEW: Instead of a boolean, find the specific appointment that is blocking us
+        const overlappingBooking = bookedRanges.find(booked => {
           return (slotStartMin < booked.endMin) && (slotEndMin > booked.startMin);
         });
 
-        // Only add the slot if it doesn't conflict
-        if (!isOverlapping) {
+        if (!overlappingBooking) {
           const slotStartH = String(Math.floor(slotStartMin / 60)).padStart(2, '0');
           const slotStartM = String(slotStartMin % 60).padStart(2, '0');
           
@@ -97,9 +127,14 @@ const AppointmentForm = ({ formData, setFormData, doctors = [], patients = [] })
             start: `${slotStartH}:${slotStartM}`,
             end: `${slotEndH}:${slotEndM}`
           });
+          
+          // No overlap, safely advance the cursor by the duration of the current service
+          currentMin += duration;
+        } else {
+          // NEW: Overlap detected! Fast-forward the cursor to the exact end time 
+          // of the appointment blocking this slot, allowing varied durations to coexist seamlessly.
+          currentMin = overlappingBooking.endMin;
         }
-
-        currentMin += duration; // Move to the next slot
       }
     });
 
@@ -172,36 +207,49 @@ const AppointmentForm = ({ formData, setFormData, doctors = [], patients = [] })
       />
 
       <SelectField 
-        label="Patient Records Profile"
+        label="Patient"
         placeholder="Select a patient..."
         value={formData.patientId}
         onChange={handlePatientChange}
-        options={patientOptions}
+        options={patientOptions} // disabled if PATIENT
+        disabled={isPatientUser} 
       />
 
       <Field 
-        label="Appointment Date"
+        label="Date"
         type="date"
         value={formData.appointmentDate}
         onChangeText={handleDateChange}
       />
 
+      {/* --- DOCTOR'S SCHEDULE UI BLOCK --- */}
+      {selectedDoctor && selectedDoctor.schedules && selectedDoctor.schedules.length > 0 && (
+        <div className="mb-2 p-3 bg-blue-50 border border-blue-100 rounded-md">
+          <p className="text-sm font-semibold text-blue-900 mb-1 mt-0">Working Hours</p>
+          <ul className="text-xs text-blue-800 m-0 pl-4 list-disc">
+            {[...selectedDoctor.schedules]
+              .sort((a, b) => (DAY_ORDER[a.day] || 8) - (DAY_ORDER[b.day] || 8))
+              .map((sched, idx) => {
+                const startStr = sched.startTime.substring(11, 16);
+                const endStr = sched.endTime.substring(11, 16);
+                return (
+                  <li key={idx} className="mb-1">
+                    <span className="font-medium capitalize">{sched.day.toLowerCase()}</span>: {startStr} – {endStr}
+                  </li>
+                );
+              })}
+          </ul>
+        </div>
+      )}
+      {/* --------------------------------- */}
+
       <SelectField 
-        label="Service Selection"
+        label="Service"
         placeholder={formData.doctorId ? 'Select a medical service...' : 'Please select a doctor first'}
         value={formData.serviceId}
         onChange={handleServiceChange}
         options={serviceOptions}
         disabled={!formData.doctorId}
-      />
-
-      <Field 
-        label="Consultation Notes"
-        placeholder="Describe symptoms or reasons for registration..."
-        value={formData.notes || ''}
-        onChangeText={(val) => setFormData(prev => ({ ...prev, notes: val }))}
-        multiline
-        numberOfLines={3}
       />
 
       {/* Time Slots Selection Area */}
@@ -212,7 +260,7 @@ const AppointmentForm = ({ formData, setFormData, doctors = [], patients = [] })
           {availableTimeSlots.length > 0 ? (
             <>
               <p className="text-xs mb-3 m-0 text-gray-500">
-                Select an operational window for your checkup setup
+                Select a timeslot that fits your schedule.
               </p>
               <div className="flex flex-wrap gap-2">
                 {availableTimeSlots.map(({ start, end }) => {
@@ -241,6 +289,15 @@ const AppointmentForm = ({ formData, setFormData, doctors = [], patients = [] })
           )}
         </div>
       )}
+
+      <Field 
+        label="Consultation Notes"
+        placeholder="Describe symptoms or reasons for registration..."
+        value={formData.notes || ''}
+        onChangeText={(val) => setFormData(prev => ({ ...prev, notes: val }))}
+        multiline
+        numberOfLines={3}
+      />
     </div>
   );
 };

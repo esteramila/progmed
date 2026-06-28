@@ -10,7 +10,6 @@ const navigationConfig = [
   { name: 'Calendar', href: '/progmed/calendar', roles: ['DOCTOR', 'ADMIN'], showInNavbar: true },
   { name: 'New Appointment', href: '/progmed/new-appointment', roles: ['PATIENT', 'DOCTOR', 'ADMIN'], showInNavbar: true },
   
-  // Hidden from navbar but fully accessible by authorized roles
   { name: 'Edit Appointment', href: '/progmed/edit-appointment', roles: ['PATIENT', 'DOCTOR', 'ADMIN'], showInNavbar: false },
   { name: 'Payment', href: '/progmed/payment', roles: ['PATIENT', 'DOCTOR', 'ADMIN'], showInNavbar: false },
   { name: 'Confirmation', href: '/progmed/confirmation', roles: ['PATIENT', 'DOCTOR', 'ADMIN'], showInNavbar: false },
@@ -31,21 +30,22 @@ function Navigation() {
   const location = useLocation();
 
   // Safely extract token & associated user metadata role from state storage
-  const tokenString = localStorage.getItem('userToken');
+  const token = localStorage.getItem('token');
+  const userProfileString = localStorage.getItem('userProfile');
   let userRole = null;
 
-  if (tokenString) {
+  if (userProfileString) {
     try {
-      const parsedAuth = JSON.parse(tokenString);
-      // Handles varying API target response nested fields safely
-      userRole = parsedAuth?.user?.role || parsedAuth?.userData?.role || parsedAuth?.role;
+      const parsedUser = JSON.parse(userProfileString);
+      // Since userProfile IS the user object now, we just access .role directly
+      userRole = parsedUser?.role;
     } catch (e) {
-      console.error("Failed to parse local authentication token structures:", e);
+      console.error("Failed to parse local user profile structure:", e);
     }
   }
 
-  // Absolute fallback: if no valid authentication exists, send back to login
-  if (!tokenString || !userRole) {
+  // Absolute fallback: if no valid authentication or role exists, send back to login
+  if (!token || !userRole) {
     return <Navigate to="/login" replace state={{ from: location }} />;
   }
 

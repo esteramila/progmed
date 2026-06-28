@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { MdMedicalServices, MdPersonAdd, MdLogin } from 'react-icons/md';
 
 import PatientForm from '../components/PatientForm';
-import SecurityCodeModal from '../components/SecurityCodeModal';
 import { checkCnpValidity } from '../components/ValidCnpChecklist';
 
 // Hooks
@@ -40,7 +39,7 @@ export default function Register() {
   const cnpStatus = checkCnpValidity(profileData.cnp);
   const isPasswordValid = password.length >= 8 && /[A-Z]/.test(password) && /\d/.test(password);
   const passwordsMatch = password === confirmPassword && confirmPassword.length > 0;
-  const isEmailValid = email.includes('@') && email.includes('.');
+  const isEmailValid = email.includes('@') && email.includes('.com' || '.ro') && email.includes('gmail' || 'yahoo' || 'outlook');
   
   // High-level form compliance flag
   const isFormValid = 
@@ -55,7 +54,7 @@ export default function Register() {
   const isProcessing = authLoading || patientLoading;
 
   const handleFormChange = (field, value) => {
-    // Only allow typing digits for the CNP property input row
+    // Only allow typing digits for the CNP property
     if (field === 'cnp') {
       const numeralsOnly = value.replace(/\D/g, '');
       setProfileData(prev => ({ ...prev, [field]: numeralsOnly }));
@@ -75,11 +74,11 @@ export default function Register() {
     if (!isFormValid || isProcessing) return;
 
     try {
-      // 1. Create the User Auth Account
+      // Create User Auth Account
       const userPayload = { email, password, role: 'PATIENT' };
       const authResponse = await register(userPayload);
       
-      // 2. LOG IN IMMEDIATELY to retrieve and store the Bearer token!
+      // LOG IN IMMEDIATELY to retrieve and store the Bearer token
       const loginResponse = await login(email, password);
       
       // Extract userId from the login response (or auth response)
@@ -89,7 +88,7 @@ export default function Register() {
         throw new Error("User creation succeeded, but no User ID was returned.");
       }
 
-      // 3. Create the Patient Profile (Now authorized with the token)
+      // Create Patient Profile
       const patientPayload = {
         lastName: profileData.lastName,
         firstName: profileData.firstName,
@@ -103,22 +102,8 @@ export default function Register() {
 
       await createPatient(patientPayload);
 
-      // 4. Trigger Email Verification Step
-      setModalVisible(true);
-
     } catch (err) {
       console.error("Registration flow failed:", err);
-    }
-  };
-
-  const handleVerifyCode = async (code) => {
-    try {
-      await verifyEmail(code);
-      setModalVisible(false);
-      navigate('/login'); 
-    } catch (err) {
-      console.error("Verification failed", err);
-      // Optional: Add a local state to show an error inside the modal
     }
   };
 
@@ -189,14 +174,6 @@ export default function Register() {
           </button>
         </div>
       </div>
-
-      <SecurityCodeModal 
-        isVisible={modalVisible}
-        onClose={() => setModalVisible(false)}
-        onVerify={handleVerifyCode}
-        targetEmail={email}
-        loading={authLoading}
-      />
     </div>
   );
 }

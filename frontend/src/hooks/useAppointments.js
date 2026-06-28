@@ -66,7 +66,7 @@ export const useAppointments = () => {
     try {
       return await appointmentService.getAppointment(id);
     } catch (err) {
-      setError(err.message || 'An error occurred while retrieving appointment details.');
+      setError(err.message || 'An error occurred while fetching appointment details.');
       throw err;
     } finally {
       setLoading(false);
@@ -82,7 +82,7 @@ export const useAppointments = () => {
       setAppointments((prevAppointments) => [...prevAppointments, newAppointment]);
       return newAppointment;
     } catch (err) {
-      setError(err.message || 'An error occurred while scheduling the appointment.');
+      setError(err.message || 'An error occurred while creating the appointment.');
       throw err;
     } finally {
       setLoading(false);
@@ -100,7 +100,7 @@ export const useAppointments = () => {
       );
       return updatedAppointment;
     } catch (err) {
-      setError(err.message || 'An error occurred while modifying the appointment.');
+      setError(err.message || 'An error occurred while updating the appointment.');
       throw err;
     } finally {
       setLoading(false);

@@ -2,24 +2,12 @@ const API_BASE_URL = 'http://localhost:5003';
 
 // Helper function to grab the token and build the headers
 const getAuthHeaders = () => {
-  const storedData = localStorage.getItem('userToken'); 
-  let actualToken = '';
-
-  // If the data exists, parse it and extract the token string
-  if (storedData) {
-    try {
-      const parsedData = JSON.parse(storedData);
-      // NOTE: Ensure 'token' matches the exact key your backend sends!
-      // Sometimes backends send 'accessToken' or 'jwt' instead.
-      actualToken = parsedData.token; 
-    } catch (error) {
-      console.error("Failed to parse auth token from local storage:", error);
-    }
-  }
+  // Grab the clean token string directly from storage
+  const token = localStorage.getItem('token'); 
 
   return {
     'Content-Type': 'application/json',
-    'Authorization': actualToken ? `Bearer ${actualToken}` : ''
+    'Authorization': token ? `Bearer ${token}` : ''
   };
 };
 

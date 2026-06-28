@@ -20,10 +20,15 @@ const AppointmentDetailsModal = ({
   appointmentData: appointment, 
   onEdit, 
   onDoctorClick,
-  onPatientClick,
-  isDoctor = false 
+  onPatientClick
 }) => {
   const navigate = useNavigate();
+
+  // Dynamically check the logged-in user's role
+  const userProfileString = localStorage.getItem('userProfile');
+  const currentUser = userProfileString ? JSON.parse(userProfileString) : null;
+  const isDoctorView = currentUser?.role === 'DOCTOR';
+
   if (!isOpen || !appointment) return null;
 
   // Fix: Extract time directly from string to bypass local timezone shifts
@@ -142,11 +147,11 @@ const AppointmentDetailsModal = ({
         <div className="flex items-center mb-2">
           <MdPerson size={20} className="text-gray-500" />
           <span className="text-sm font-semibold ml-3 text-gray-800 uppercase tracking-wider">
-            {isDoctor ? 'Patient Details' : 'Assigned Doctor'}
+            {isDoctorView ? 'Patient Details' : 'Assigned Doctor'}
           </span>
         </div>
         <div className="ml-8 text-left bg-transparent p-0 m-0">
-          {isDoctor ? (
+          {isDoctorView ? (
             <button
               type="button"
               onClick={() => {

@@ -1,6 +1,6 @@
 import React from 'react';
 
-// 1. Standard Input & Textarea
+// Standard Input & Textarea
 export const Field = ({ label, value, onChangeText, placeholder, multiline, numberOfLines, ...rest }) => (
   <div className="mb-4">
     {label && <label className="block mb-1 font-medium text-gray-800 text-sm">{label}</label>}
@@ -26,7 +26,7 @@ export const Field = ({ label, value, onChangeText, placeholder, multiline, numb
   </div>
 );
 
-// 2. Select / Dropdown Menu
+// elect / Dropdown Menu
 export const SelectField = ({ label, value, onChange, options, placeholder, disabled, ...rest }) => (
   <div className="mb-4">
     {label && <label className="block mb-1 font-medium text-gray-800 text-sm">{label}</label>}
@@ -48,7 +48,7 @@ export const SelectField = ({ label, value, onChange, options, placeholder, disa
   </div>
 );
 
-// 3. Phone Number Field (Romanian Format)
+// Phone Number Field
 export const PhoneField = ({ value, onChangeText }) => (
   <div className="mb-4"> 
     <label className="block text-gray-800 mb-1 font-medium text-sm">Phone Number</label> 
@@ -68,7 +68,7 @@ export const PhoneField = ({ value, onChangeText }) => (
   </div>
 );
 
-// 4. Section Header with Icon
+// Section Header with Icon
 export const SectionHeader = ({ title, icon: Icon }) => (
   <div className="flex items-center mb-4 mt-6">
     <div className="rounded-full p-2 mr-3 flex items-center justify-center bg-blue-500/20">

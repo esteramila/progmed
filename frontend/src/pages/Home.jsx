@@ -6,7 +6,8 @@ import DoctorDetailsModal from '../components/DoctorDetailsModal';
 import { useAppointments } from '../hooks/useAppointments'; 
 
 const Home = () => {
-  const { appointments, loading, error } = useAppointments();
+  // 1. Destructure getPatientAppointments from the hook
+  const { appointments, loading, error, getPatientAppointments } = useAppointments();
 
   const [showAppointmentModal, setShowAppointmentModal] = useState(false);
   const [showDoctorModal, setShowDoctorModal] = useState(false);
@@ -16,19 +17,24 @@ const Home = () => {
 
   // Load the current logged-in user's profile info
   useEffect(() => {
-    const storedData = localStorage.getItem('userToken');
-    if (storedData) {
+    const userProfileString = localStorage.getItem('userProfile');
+    
+    if (userProfileString) {
       try {
-        const parsed = JSON.parse(storedData);
-        setCurrentUser(parsed.user); 
+        const parsedUser = JSON.parse(userProfileString);
+        setCurrentUser(parsedUser); 
       } catch (e) {
         console.error("Failed to parse user session info", e);
       }
     }
   }, []);
 
-  // Determine if the active user is a doctor
-  const isDoctorView = currentUser?.role?.toUpperCase() === 'DOCTOR';
+  // 2. Fetch patient-specific appointments once the user is loaded
+  useEffect(() => {
+    if (currentUser?.patient?.id) {
+      getPatientAppointments(currentUser.patient.id);
+    }
+  }, [currentUser, getPatientAppointments]);
 
   const getCurrentDate = () => {
     return new Date().toLocaleDateString('en-US', { 
@@ -38,29 +44,6 @@ const Home = () => {
       day: 'numeric' 
     });
   };
-
-  // Multi-layered filtering 
-  const userAppointments = appointments.filter((apt) => {
-    if (!currentUser) return true; 
-
-    const matchesPatientUser = apt.patient?.userId === currentUser.id;
-    const matchesDoctorUser = apt.doctor?.userId === currentUser.id;
-
-    const matchesPatientId = currentUser.patient?.id ? apt.patientId === currentUser.patient.id : false;
-    const matchesDoctorId = currentUser.doctor?.id ? apt.doctorId === currentUser.doctor.id : false;
-
-    const matchesPatientEmail = apt.patient?.user?.email === currentUser.email;
-    const matchesDoctorEmail = apt.doctor?.user?.email === currentUser.email;
-
-    return (
-      matchesPatientUser || 
-      matchesDoctorUser || 
-      matchesPatientId || 
-      matchesDoctorId || 
-      matchesPatientEmail || 
-      matchesDoctorEmail
-    );
-  });
 
   return (
     <div className="flex flex-col min-h-screen relative font-sans bg-gray-50">
@@ -91,8 +74,9 @@ const Home = () => {
             </div>
           ) : (
             <List 
-              items={userAppointments} 
-              isDoctor={isDoctorView} // Dynamically passed
+              // 3. Pass the fetched appointments directly
+              items={appointments} 
+              isDoctor={false} 
               onAppointmentSelect={(item) => { 
                 setSelectedAppointment(item);
                 setShowAppointmentModal(true);
@@ -109,7 +93,7 @@ const Home = () => {
         isOpen={showAppointmentModal}
         onClose={() => setShowAppointmentModal(false)}
         appointmentData={selectedAppointment}
-        isDoctor={isDoctorView} // Dynamically passed
+        isDoctor={false} 
         onEdit={(data) => alert(`Edit requested for appointment ID: ${data.id}`)}
         onDoctorClick={(doctorId) => {
           setSelectedDoctorId(doctorId);

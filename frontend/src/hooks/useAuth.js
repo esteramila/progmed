@@ -21,7 +21,6 @@ export const useAuth = () => {
         localStorage.setItem('token', data.token);
       }
       
-      // Save the user object to localStorage so Settings.jsx can find it!
       if (data.user) {
         localStorage.setItem('userProfile', JSON.stringify(data.user));
         setUser(data.user);
@@ -49,45 +48,6 @@ export const useAuth = () => {
     }
   };
 
-  const verifyEmail = async (token) => {
-    setLoading(true);
-    setError(null);
-    try {
-      return await authService.verifyEmail(token);
-    } catch (err) {
-      setError(err.message);
-      throw err;
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const requestPasswordReset = async (email) => {
-    setLoading(true);
-    setError(null);
-    try {
-      return await authService.requestPasswordReset(email);
-    } catch (err) {
-      setError(err.message);
-      throw err;
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const resetPassword = async (code, newPassword) => {
-    setLoading(true);
-    setError(null);
-    try {
-      return await authService.resetPassword(code, newPassword);
-    } catch (err) {
-      setError(err.message);
-      throw err;
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const logout = async () => {
     setLoading(true);
     try {
@@ -107,9 +67,6 @@ export const useAuth = () => {
     error,
     login,
     register,
-    verifyEmail,
-    requestPasswordReset,
-    resetPassword,
     logout
   };
 };

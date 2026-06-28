@@ -11,7 +11,7 @@ const List = ({
   emptyTitle = "No items found",
   emptySubtitle = null,
   isDoctor = true,
-  type = "appointment" // Allowed options: "appointment" | "doctor" | "patient"
+  type = "appointment" // "appointment" | "doctor" | "patient"
 }) => {
   
   if (!items || items.length === 0) {
